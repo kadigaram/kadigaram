@@ -10,6 +10,12 @@ import CoreLocation
 ///   Chennai (geoname-id 1264527) and Toronto (geoname-id 6167865), e.g.
 ///   https://www.drikpanchang.com/panchang/month-panchang.html?geoname-id=1264527&date=15/07/2026
 ///   The grid gives each day's sunrise (to the minute) and the tithi and nakshatra in force at that sunrise.
+/// - Sydney tithi and nakshatra: the Himalayan Academy panchangam for Sydney (www.gurudeva.org/panchang), as
+///   published in the 2026-27 Sydney PDF at
+///   https://minimela.org/wp-content/uploads/panchangam/2026-2027/world/sydney_australia.pdf . It covers
+///   May 2026 onwards and gives times in standard time (AEST), so 14 Oct is shifted by an hour for daylight saving.
+///   Drik Panchang's Sydney pages couldn't be read.
+/// - Sydney sunrise: US Naval Observatory, https://aa.usno.navy.mil/api/rstt/oneday (to the minute).
 /// - Sankranti dates: the same Drik Panchang month pages (for example Makara Sankranti on 14 Jan 2026 at 15:13 IST,
 ///   Karka Sankranti on 16 Jul 2026, Tula on 17 Oct, Vrishchika on 16 Nov, all after Chennai's sunset).
 /// - Tamil month and day: ishvaram.com Tamil calendar for Chennai (Swiss Ephemeris, Lahiri), e.g.
@@ -52,6 +58,12 @@ final class PanchangamReferenceTests: XCTestCase {
         name: "Toronto",
         coordinate: CLLocationCoordinate2D(latitude: 43.6532, longitude: -79.3832),
         timeZone: TimeZone(identifier: "America/Toronto")!
+    )
+
+    static let sydney = Place(
+        name: "Sydney",
+        coordinate: CLLocationCoordinate2D(latitude: -33.8688, longitude: 151.2093),
+        timeZone: TimeZone(identifier: "Australia/Sydney")!
     )
 
     // MARK: - Reference values
@@ -145,6 +157,20 @@ final class PanchangamReferenceTests: XCTestCase {
                      note: "Shukla Panchami, Shravana"),
         DayReference(toronto, "2026-12-27", sunrise: "07:50", tithi: 20, nakshatra: 10,
                      note: "Krishna Panchami, Magha"),
+
+        // Sydney (southern hemisphere; 14 Oct is in daylight saving time)
+        DayReference(sydney, "2026-05-22", sunrise: "06:45", tithi: 6, nakshatra: 8,
+                     note: "Shukla Shashthi, Pushya until 07:21"),
+        DayReference(sydney, "2026-06-08", sunrise: "06:55", tithi: 22, nakshatra: 24,
+                     note: "Krishna Saptami until 07:59, Shatabhisha"),
+        DayReference(sydney, "2026-07-14", sunrise: "06:59", tithi: 30, nakshatra: 6,
+                     note: "Amavasya, Ardra until 07:15"),
+        DayReference(sydney, "2026-08-28", sunrise: "06:19", tithi: 15, nakshatra: 23,
+                     note: "Purnima, Dhanishtha until 06:47"),
+        DayReference(sydney, "2026-09-20", sunrise: "05:48", tithi: 9, nakshatra: 19,
+                     note: "Shukla Navami, Mula until 06:11"),
+        DayReference(sydney, "2026-10-14", sunrise: "06:16", tithi: 4, nakshatra: 16,
+                     note: "Shukla Chaturthi, Vishakha until 07:13 daylight time"),
     ]
 
     /// Cases that don't match the reference today. Keys are "<place> <date> <check>".
