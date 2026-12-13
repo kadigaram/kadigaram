@@ -13,6 +13,7 @@ final class OrientationTests: XCTestCase {
         continueAfterFailure = false
     }
 
+    @MainActor
     func testOrientationChange() throws {
         let app = XCUIApplication()
         app.launch()
@@ -40,6 +41,7 @@ final class OrientationTests: XCTestCase {
         // Verify state restored
     }
 
+    @MainActor
     func testRapidRotation() throws {
         let app = XCUIApplication()
         app.launch()
