@@ -5,3 +5,4 @@ DerivedData/
 Packages/
 *.xcodeproj/project.xcworkspace/xcuserdata
 *.playground
+xcuserdata/

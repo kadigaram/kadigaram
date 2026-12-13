@@ -92,9 +92,9 @@ Water clocks (*Jala Yantra*) in ancient India used a copper bowl with a small ho
 
 ## Requirements
 
-- iOS 17.0+ (iOS 26+ for AlarmKit features)
-- Xcode 16.0+
-- Swift 6.0+
+- iOS 26.1+ (the app, widget and alarms all need it)
+- Xcode 26+ with the iOS 26 SDK
+- Swift 6.2 toolchain (comes with Xcode 26)
 
 ---
 
@@ -160,6 +160,12 @@ We welcome contributions to the Kadigaram project! Whether you're fixing bugs, a
 - Provide constructive feedback
 - Focus on what is best for the community
 - Show empathy towards other community members
+
+---
+
+## Privacy
+
+Kadigaram keeps your information on your device. See the [privacy policy](PRIVACY.md).
 
 ---
 
