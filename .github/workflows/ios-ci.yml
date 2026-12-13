@@ -1,0 +1,86 @@
+name: iOS build and test
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-test:
+    name: Build app and run package tests
+    # The app targets iOS 26.1, so it needs a runner with Xcode 26 and an iOS 26 SDK.
+    runs-on: macos-26
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: kadigaram/ios
+    steps:
+      - name: Check out
+        uses: actions/checkout@v4
+
+      - name: Show Xcode and SDKs
+        run: |
+          xcodebuild -version
+          xcodebuild -showsdks
+
+      - name: Pick an iPhone simulator
+        id: sim
+        run: |
+          SIM_ID=$(xcrun simctl list devices available -j | python3 -c '
+          import json, sys
+          data = json.load(sys.stdin)["devices"]
+          ios = sorted((k for k in data if "SimRuntime.iOS-" in k), reverse=True)
+          for runtime in ios:
+              for d in data[runtime]:
+                  if d["name"].startswith("iPhone"):
+                      print(d["udid"]); sys.exit(0)
+          sys.exit("No available iPhone simulator found")
+          ')
+          echo "Using simulator $SIM_ID"
+          echo "id=$SIM_ID" >> "$GITHUB_OUTPUT"
+
+      - name: Test SixPartsLib
+        working-directory: kadigaram/ios/SixPartsLib
+        run: |
+          set -o pipefail
+          SCHEME=SixPartsLib
+          if xcodebuild -list | grep -qx "        SixPartsLib-Package"; then SCHEME=SixPartsLib-Package; fi
+          xcodebuild test \
+            -scheme "$SCHEME" \
+            -destination "id=${{ steps.sim.outputs.id }}" \
+            -derivedDataPath "$RUNNER_TEMP/dd-sixparts" \
+            CODE_SIGNING_ALLOWED=NO
+
+      - name: Test KadigaramCore
+        # Run even if SixPartsLib's tests fail, so each run shows every result.
+        if: ${{ !cancelled() && steps.sim.outcome == 'success' }}
+        working-directory: kadigaram/ios/KadigaramCore
+        run: |
+          set -o pipefail
+          SCHEME=KadigaramCore
+          if xcodebuild -list | grep -qx "        KadigaramCore-Package"; then SCHEME=KadigaramCore-Package; fi
+          xcodebuild test \
+            -scheme "$SCHEME" \
+            -destination "id=${{ steps.sim.outputs.id }}" \
+            -derivedDataPath "$RUNNER_TEMP/dd-core" \
+            CODE_SIGNING_ALLOWED=NO
+
+      - name: Build app and widget for the simulator
+        if: ${{ !cancelled() }}
+        run: |
+          set -o pipefail
+          xcodebuild build \
+            -project kadigaram.xcodeproj \
+            -scheme kadigaram \
+            -destination "generic/platform=iOS Simulator" \
+            -derivedDataPath "$RUNNER_TEMP/dd-app" \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY=""
