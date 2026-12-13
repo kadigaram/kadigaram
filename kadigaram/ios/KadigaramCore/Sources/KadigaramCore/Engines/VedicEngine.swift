@@ -205,7 +205,7 @@ public class VedicEngine: VedicEngineProvider {
             let lunarMonths = [
                 "month_pausha", "month_magha", "month_phalguna", "month_chaitra",
                 "month_vaishakha", "month_jyeshtha", "month_ashadha", "month_shravana",
-                "month_bhadrapada", "month_ashwina", "month_kartika", "month_margashirsha"
+                "month_bhadrapada", "month_ashvina", "month_kartika", "month_margashirsha"
             ]
             let monthIndex = (month - 1) % 12
             return lunarMonths[monthIndex]

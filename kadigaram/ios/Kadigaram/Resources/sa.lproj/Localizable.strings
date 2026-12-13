@@ -1,19 +1,166 @@
 /* Sanskrit Localizations */
-"dashboard_gregorian" = "ग्रेगोरियन दिनांक";
+"dashboard_gregorian" = "ग्रेगोरियन दिनाङ्कः";
 "dashboard_vedic" = "पञ्चाङ्गम्";
-"year_krodhi" = "क्रोधि संवत्सरः";
-"month_margazhi" = "मार्गशीर्षः";
-"month_pausha" = "पौषः";
-"tithi_ekadashi" = "एकादशी";
-"nakshatra_visakam" = "विशाखा";
 "label_tithi" = "तिथिः";
 "label_nakshatra" = "नक्षत्रम्";
+"Help" = "साहाय्यम्";
 
+/* Solar months (Tamil calendar), by their Sanskrit month names */
+"month_chithirai" = "चैत्र";
+"month_vaigasi" = "वैशाख";
+"month_aani" = "ज्येष्ठ";
+"month_aadi" = "आषाढ";
+"month_aavani" = "श्रावण";
+"month_purattasi" = "भाद्रपद";
+"month_aippasi" = "आश्वयुज";
+"month_karthigai" = "कार्तिक";
+"month_margazhi" = "मार्गशीर्ष";
+"month_thai" = "पौष";
+"month_masi" = "माघ";
+"month_panguni" = "फाल्गुन";
 
-/* Ritu (Seasons) - Sanskrit (Devanagari) */
+/* Lunar months */
+"month_chaitra" = "चैत्र";
+"month_vaishakha" = "वैशाख";
+"month_jyeshtha" = "ज्येष्ठ";
+"month_ashadha" = "आषाढ";
+"month_shravana" = "श्रावण";
+"month_bhadrapada" = "भाद्रपद";
+"month_ashvina" = "आश्वयुज";
+"month_kartika" = "कार्तिक";
+"month_margashirsha" = "मार्गशीर्ष";
+"month_pausha" = "पौष";
+"month_magha" = "माघ";
+"month_phalguna" = "फाल्गुन";
+
+/* Samvatsaras (60 Years) */
+"year_prabhava" = "प्रभव";
+"year_vibhava" = "विभव";
+"year_shukla" = "शुक्ल";
+"year_pramoduta" = "प्रमोदूत";
+"year_prajotpatti" = "प्रजोत्पत्ति";
+"year_angirasa" = "आङ्गिरस";
+"year_srimukha" = "श्रीमुख";
+"year_bhava" = "भाव";
+"year_yuva" = "युव";
+"year_dhatru" = "धातृ";
+"year_ishwara" = "ईश्वर";
+"year_bahudhanya" = "बहुधान्य";
+"year_pramathi" = "प्रमाथि";
+"year_vikrama" = "विक्रम";
+"year_vrusha" = "वृष";
+"year_chitrabhanu" = "चित्रभानु";
+"year_subhanu" = "सुभानु";
+"year_tarana" = "तारण";
+"year_parthiva" = "पार्थिव";
+"year_vyaya" = "व्यय";
+"year_sarvajit" = "सर्वजित्";
+"year_sarvadhari" = "सर्वधारि";
+"year_virodhi" = "विरोधि";
+"year_vikruti" = "विकृति";
+"year_khara" = "खर";
+"year_nandana" = "नन्दन";
+"year_vijaya" = "विजय";
+"year_jaya" = "जय";
+"year_manmatha" = "मन्मथ";
+"year_durmukhi" = "दुर्मुखि";
+"year_hevilambi" = "हेविलम्बि";
+"year_vilambi" = "विलम्बि";
+"year_vikari" = "विकारि";
+"year_sharvari" = "शार्वरि";
+"year_plava" = "प्लव";
+"year_shubhakrut" = "शुभकृत्";
+"year_shobhakrut" = "शोभकृत्";
+"year_krodhi" = "क्रोधि";
+"year_viswavasu" = "विश्वावसु";
+"year_parabhava" = "पराभव";
+"year_plavanga" = "प्लवङ्ग";
+"year_keelaka" = "कीलक";
+"year_soumya" = "सौम्य";
+"year_sadharana" = "साधारण";
+"year_virodhikrut" = "विरोधिकृत्";
+"year_paridhavi" = "परिधावि";
+"year_pramadicha" = "प्रमादीच";
+"year_ananda" = "आनन्द";
+"year_rakshasa" = "राक्षस";
+"year_nala" = "नल";
+"year_pingala" = "पिङ्गल";
+"year_kalayukti" = "कालयुक्ति";
+"year_siddharthi" = "सिद्धार्थि";
+"year_roudri" = "रौद्रि";
+"year_durmati" = "दुर्मति";
+"year_dundubhi" = "दुन्दुभि";
+"year_rudhirodgari" = "रुधिरोद्गारि";
+"year_raktakshi" = "रक्ताक्षि";
+"year_krodhana" = "क्रोधन";
+"year_akshaya" = "अक्षय";
+
+/* Tithis (keys used by the app) */
+"tithi_prathamai" = "प्रतिपत्";
+"tithi_thuthiyai" = "द्वितीया";
+"tithi_thirithiyai" = "तृतीया";
+"tithi_chathurthi" = "चतुर्थी";
+"tithi_panchami" = "पञ्चमी";
+"tithi_shasti" = "षष्ठी";
+"tithi_sapthami" = "सप्तमी";
+"tithi_ashtami" = "अष्टमी";
+"tithi_navami" = "नवमी";
+"tithi_dhasami" = "दशमी";
+"tithi_ekadhasi" = "एकादशी";
+"tithi_dhuvalhasi" = "द्वादशी";
+"tithi_thirayodhasi" = "त्रयोदशी";
+"tithi_chathurdhasi" = "चतुर्दशी";
+"tithi_pournami" = "पूर्णिमा";
+"tithi_amavasai" = "अमावास्या";
+
+/* Tithis (Sanskrit keys) */
+"tithi_pratipada" = "प्रतिपत्";
+"tithi_dwitiya" = "द्वितीया";
+"tithi_tritiya" = "तृतीया";
+"tithi_chaturthi" = "चतुर्थी";
+"tithi_shashthi" = "षष्ठी";
+"tithi_saptami" = "सप्तमी";
+"tithi_dashami" = "दशमी";
+"tithi_ekadashi" = "एकादशी";
+"tithi_dwadashi" = "द्वादशी";
+"tithi_trayodashi" = "त्रयोदशी";
+"tithi_chaturdashi" = "चतुर्दशी";
+"tithi_purnima" = "पूर्णिमा";
+"tithi_amavasya" = "अमावास्या";
+
+/* Nakshatras */
+"nakshatra_ashwini" = "अश्विनी";
+"nakshatra_bharani" = "भरणी";
+"nakshatra_krittika" = "कृत्तिका";
+"nakshatra_rohini" = "रोहिणी";
+"nakshatra_mrigashira" = "मृगशिरा";
+"nakshatra_ardra" = "आर्द्रा";
+"nakshatra_punarvasu" = "पुनर्वसु";
+"nakshatra_pushya" = "पुष्य";
+"nakshatra_ashlesha" = "आश्लेषा";
+"nakshatra_magha" = "मघा";
+"nakshatra_purva_phalguni" = "पूर्वफल्गुनी";
+"nakshatra_uttara_phalguni" = "उत्तरफल्गुनी";
+"nakshatra_hasta" = "हस्त";
+"nakshatra_chitra" = "चित्रा";
+"nakshatra_swati" = "स्वाती";
+"nakshatra_vishakha" = "विशाखा";
+"nakshatra_anuradha" = "अनुराधा";
+"nakshatra_jyeshtha" = "ज्येष्ठा";
+"nakshatra_mula" = "मूल";
+"nakshatra_purva_ashadha" = "पूर्वाषाढा";
+"nakshatra_uttara_ashadha" = "उत्तराषाढा";
+"nakshatra_shravana" = "श्रवण";
+"nakshatra_dhanishta" = "धनिष्ठा";
+"nakshatra_shatabhisha" = "शतभिषा";
+"nakshatra_purva_bhadrapada" = "पूर्वभाद्रपदा";
+"nakshatra_uttara_bhadrapada" = "उत्तरभाद्रपदा";
+"nakshatra_revati" = "रेवती";
+
+/* Ritu (Seasons) */
 "ritu_vasanta" = "वसन्त";
 "ritu_grishma" = "ग्रीष्म";
 "ritu_varsha" = "वर्षा";
-"ritu_sharad" = "शरद";
+"ritu_sharad" = "शरद्";
 "ritu_hemanta" = "हेमन्त";
 "ritu_shishira" = "शिशिर";

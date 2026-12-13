@@ -72,8 +72,8 @@ Water clocks (*Jala Yantra*) in ancient India used a copper bowl with a small ho
 - ☀️ **Ayana Indicator** — Visual indicator (↑/↓) for Uttarayanam (North) and Dakshinayanam (South) solar movements
 - 📍 **Location-Based Sunrise** — Supports both GPS and manual location entry for accurate sunrise calculation
 - 📅 **Indian Calendar** — Displays Tithi (lunar day), Tamil Month, Date, and Star (Nakshatra)
-- 🌐 **Multi-Language** — Supports Tamil (தமிழ்) and English
-  - *Coming Soon: Sanskrit (संस्कृत), Telugu (తెలుగు), Malayalam (മലയാളം), Kannada (ಕನ್ನಡ)*
+- 🌐 **Multi-Language** — Supports English, Tamil (தமிழ்) and Sanskrit
+  - *Coming Soon: Telugu (తెలుగు), Malayalam (മലയാളം), Kannada (ಕನ್ನಡ)*
 - 📱 **Home Screen Widget** — Live Vedic time widget with moon phase and date
 - 🎨 **Theming** — Light and Dark mode with traditional color palettes
 

@@ -463,11 +463,7 @@
 			knownRegions = (
 				en,
 				Base,
-				hi,
 				ta,
-				te,
-				ml,
-				kn,
 				sa,
 			);
 			mainGroup = BB0B20852F15CE7400EEC814;
