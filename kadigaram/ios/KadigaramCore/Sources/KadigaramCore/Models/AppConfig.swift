@@ -2,7 +2,7 @@ import Foundation
 import CoreLocation
 import SixPartsLib  // Import for CalendarSystem enum
 
-public enum AppLanguage: String, CaseIterable, Codable {
+public enum AppLanguage: String, CaseIterable, Codable, Sendable {
     case english = "en"
     case sanskrit = "sa"
     case tamil = "ta"
