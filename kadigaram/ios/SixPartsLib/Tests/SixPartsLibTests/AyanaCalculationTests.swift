@@ -1,9 +1,10 @@
 import XCTest
+import CoreLocation
 @testable import SixPartsLib
 
-/// Ayana follows the Tamil solar calendar:
-/// Uttarayanam from Makara Sankranti (Thai 1, Sun at 270° sidereal) and
-/// Dakshinayanam from Karka Sankranti (Aadi 1, Sun at 90° sidereal).
+/// Ayana follows the Sun's real north-south movement:
+/// Uttarayanam from the December solstice (Sun at 270° tropical) and
+/// Dakshinayanam from the June solstice (Sun at 90° tropical).
 final class AyanaCalculationTests: XCTestCase {
 
     var calculator: AstronomicalCalculator!
@@ -32,60 +33,53 @@ final class AyanaCalculationTests: XCTestCase {
         return utcCalendar.date(from: components)!
     }
 
-    // MARK: - Uttarayanam (Thai 1 to the end of Aani)
+    private let origin = CLLocationCoordinate2D(latitude: 0, longitude: 0)
 
-    func testUttarayanamAfterMakaraSankranti() {
-        XCTAssertEqual(calculator.calculateAyana(for: date(year: 2026, month: 1, day: 15)), .uttarayanam, "Jan 15 2026 (Thai 1) should be Uttarayanam")
+    // MARK: - Uttarayanam (December solstice to June solstice)
+
+    func testUttarayanamAfterDecemberSolstice() {
+        XCTAssertEqual(calculator.calculateAyana(for: date(year: 2026, month: 12, day: 22)), .uttarayanam, "Dec 22 2026 should be Uttarayanam")
+        XCTAssertEqual(calculator.calculateAyana(for: date(year: 2027, month: 1, day: 13)), .uttarayanam, "Jan 13 2027, before Thai 1, should already be Uttarayanam")
         XCTAssertEqual(calculator.calculateAyana(for: date(year: 2027, month: 1, day: 15)), .uttarayanam, "Jan 15 2027 should be Uttarayanam")
     }
 
     func testUttarayanamMidPeriod() {
         XCTAssertEqual(calculator.calculateAyana(for: date(year: 2026, month: 3, day: 20)), .uttarayanam, "Mar 20 should be Uttarayanam")
-        XCTAssertEqual(calculator.calculateAyana(for: date(year: 2026, month: 6, day: 21)), .uttarayanam, "Jun 21 should still be Uttarayanam")
+        XCTAssertEqual(calculator.calculateAyana(for: date(year: 2026, month: 6, day: 20)), .uttarayanam, "Jun 20 should still be Uttarayanam")
     }
 
-    func testUttarayanamLastDayOfAani() {
-        XCTAssertEqual(calculator.calculateAyana(for: date(year: 2026, month: 7, day: 15)), .uttarayanam, "Jul 15 2026 (end of Aani) should be Uttarayanam")
-    }
+    // MARK: - Dakshinayanam (June solstice to December solstice)
 
-    // MARK: - Dakshinayanam (Aadi 1 to the end of Margazhi)
-
-    func testDakshinayanamAfterKarkaSankranti() {
-        XCTAssertEqual(calculator.calculateAyana(for: date(year: 2026, month: 7, day: 18)), .dakshinayanam, "Jul 18 2026 (Aadi) should be Dakshinayanam")
+    func testDakshinayanamAfterJuneSolstice() {
+        XCTAssertEqual(calculator.calculateAyana(for: date(year: 2026, month: 6, day: 22)), .dakshinayanam, "Jun 22 2026 should be Dakshinayanam")
+        XCTAssertEqual(calculator.calculateAyana(for: date(year: 2026, month: 7, day: 15)), .dakshinayanam, "Jul 15 2026, before Aadi 1, should already be Dakshinayanam")
     }
 
     func testDakshinayanamMidPeriod() {
         XCTAssertEqual(calculator.calculateAyana(for: date(year: 2026, month: 8, day: 31)), .dakshinayanam, "Aug 31 should be Dakshinayanam")
         XCTAssertEqual(calculator.calculateAyana(for: date(year: 2026, month: 9, day: 22)), .dakshinayanam, "Sep 22 should be Dakshinayanam")
+        XCTAssertEqual(calculator.calculateAyana(for: date(year: 2026, month: 12, day: 20)), .dakshinayanam, "Dec 20 should still be Dakshinayanam")
     }
 
-    func testDakshinayanamThroughMargazhi() {
-        // The old fixed-date rule switched to Uttarayanam on Dec 22. In the Tamil
-        // calendar Margazhi is still Dakshinayanam until Thai 1.
-        XCTAssertEqual(calculator.calculateAyana(for: date(year: 2026, month: 12, day: 21)), .dakshinayanam, "Dec 21 should be Dakshinayanam")
-        XCTAssertEqual(calculator.calculateAyana(for: date(year: 2026, month: 12, day: 22)), .dakshinayanam, "Dec 22 (Margazhi) should be Dakshinayanam")
-        XCTAssertEqual(calculator.calculateAyana(for: date(year: 2027, month: 1, day: 13)), .dakshinayanam, "Jan 13 2027 (end of Margazhi) should be Dakshinayanam")
+    // MARK: - Switch at the solstice moment
+
+    func testSwitchesAtDecemberSolstice2026() {
+        // The December 2026 solstice is on Dec 21 at 20:50 UTC (3:50 PM EST).
+        XCTAssertEqual(calculator.calculateAyana(for: date(year: 2026, month: 12, day: 21, hour: 18)), .dakshinayanam, "Dec 21 2026 18:00 UTC, before the solstice")
+        XCTAssertEqual(calculator.calculateAyana(for: date(year: 2026, month: 12, day: 21, hour: 23)), .uttarayanam, "Dec 21 2026 23:00 UTC, after the solstice")
     }
 
-    // MARK: - Switch at the Sankranti moment
-
-    func testSwitchesAtMakaraSankranti2026() {
-        // Makara Sankranti 2026 is on Jan 14, mid-morning UTC (afternoon in India).
-        XCTAssertEqual(calculator.calculateAyana(for: date(year: 2026, month: 1, day: 14, hour: 5)), .dakshinayanam, "Early Jan 14 2026 UTC, before Sankranti")
-        XCTAssertEqual(calculator.calculateAyana(for: date(year: 2026, month: 1, day: 14, hour: 14)), .uttarayanam, "Later Jan 14 2026 UTC, after Sankranti")
+    func testSwitchesAtJuneSolstice2027() {
+        // The June 2027 solstice is on Jun 21 at 14:10 UTC (10:10 AM EDT).
+        XCTAssertEqual(calculator.calculateAyana(for: date(year: 2027, month: 6, day: 21, hour: 12)), .uttarayanam, "Jun 21 2027 12:00 UTC, before the solstice")
+        XCTAssertEqual(calculator.calculateAyana(for: date(year: 2027, month: 6, day: 21, hour: 16)), .dakshinayanam, "Jun 21 2027 16:00 UTC, after the solstice")
     }
 
-    func testSwitchesAtKarkaSankranti2026() {
-        // Karka Sankranti 2026 is on Jul 16, evening UTC.
-        XCTAssertEqual(calculator.calculateAyana(for: date(year: 2026, month: 7, day: 16, hour: 12)), .uttarayanam, "Midday Jul 16 2026 UTC, before Sankranti")
-        XCTAssertEqual(calculator.calculateAyana(for: date(year: 2026, month: 7, day: 17, hour: 0)), .dakshinayanam, "Jul 17 2026 00:00 UTC, after Sankranti")
-    }
-
-    func testAyanaMatchesSiderealSunLongitude() {
-        for (year, month, day) in [(2026, 1, 14), (2026, 4, 14), (2026, 7, 16), (2026, 10, 17)] {
+    func testAyanaMatchesTropicalSunLongitude() {
+        for (year, month, day) in [(2026, 3, 20), (2026, 6, 21), (2026, 9, 23), (2026, 12, 21)] {
             for hour in stride(from: 0, to: 24, by: 3) {
                 let moment = date(year: year, month: month, day: day, hour: hour)
-                let longitude = calculator.siderealSunLongitude(date: moment)
+                let longitude = calculator.sunLongitude(date: moment, location: origin)
                 let expected: Ayana = (longitude >= 90 && longitude < 270) ? .dakshinayanam : .uttarayanam
                 XCTAssertEqual(calculator.calculateAyana(for: moment), expected, "Sun at \(longitude)° on \(moment)")
             }
@@ -94,11 +88,11 @@ final class AyanaCalculationTests: XCTestCase {
 
     // MARK: - Whole years
 
-    func testSwitchesTwiceAYearAroundThaiAndAadi1() {
+    func testSwitchesTwiceAYearAtTheSolstices() {
         for year in 2024...2030 {
             var switches: [(month: Int, day: Int, to: Ayana)] = []
-            var previous = calculator.calculateAyana(for: date(year: year - 1, month: 12, day: 31))
-            var day = date(year: year, month: 1, day: 1)
+            var previous = calculator.calculateAyana(for: date(year: year, month: 1, day: 1))
+            var day = date(year: year, month: 1, day: 2)
             let end = date(year: year + 1, month: 1, day: 1)
             while day < end {
                 let current = calculator.calculateAyana(for: day)
@@ -113,13 +107,13 @@ final class AyanaCalculationTests: XCTestCase {
             XCTAssertEqual(switches.count, 2, "\(year) should switch Ayana exactly twice, got \(switches)")
             guard switches.count == 2 else { continue }
 
-            XCTAssertEqual(switches[0].to, .uttarayanam, "\(year): first switch should be to Uttarayanam")
-            XCTAssertEqual(switches[0].month, 1, "\(year): Uttarayanam should start in January")
-            XCTAssertTrue((13...15).contains(switches[0].day), "\(year): Uttarayanam should start around Jan 14, got Jan \(switches[0].day)")
+            XCTAssertEqual(switches[0].to, .dakshinayanam, "\(year): first switch should be to Dakshinayanam")
+            XCTAssertEqual(switches[0].month, 6, "\(year): Dakshinayanam should start in June")
+            XCTAssertTrue((20...22).contains(switches[0].day), "\(year): Dakshinayanam should start around Jun 21, got Jun \(switches[0].day)")
 
-            XCTAssertEqual(switches[1].to, .dakshinayanam, "\(year): second switch should be to Dakshinayanam")
-            XCTAssertEqual(switches[1].month, 7, "\(year): Dakshinayanam should start in July")
-            XCTAssertTrue((15...18).contains(switches[1].day), "\(year): Dakshinayanam should start around Jul 16, got Jul \(switches[1].day)")
+            XCTAssertEqual(switches[1].to, .uttarayanam, "\(year): second switch should be to Uttarayanam")
+            XCTAssertEqual(switches[1].month, 12, "\(year): Uttarayanam should start in December")
+            XCTAssertTrue((21...23).contains(switches[1].day), "\(year): Uttarayanam should start around Dec 21, got Dec \(switches[1].day)")
         }
     }
 

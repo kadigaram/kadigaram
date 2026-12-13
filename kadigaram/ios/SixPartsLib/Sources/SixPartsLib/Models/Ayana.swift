@@ -6,19 +6,20 @@ import Foundation
 /// affecting day length, seasons, and having cultural significance in Indian traditions.
 ///
 /// - **Uttarayanam** (उत्तरायण): The Sun's northward journey
-///   - Period: Makara Sankranti to Karka Sankranti (Thai 1 to the end of Aani, about January 14 - July 15)
+///   - Period: December solstice to June solstice (about December 21 - June 21)
 ///   - During this period, days gradually lengthen in the Northern Hemisphere
-///   - Culturally auspicious period in Hindu tradition
+///   - Culturally auspicious period in Hindu tradition; Tamil panchangams observe it from
+///     Thai 1 (Makara Sankranti), about 24 days after the solstice
 ///
 /// - **Dakshinayanam** (दक्षिणायन): The Sun's southward journey
-///   - Period: Karka Sankranti to Makara Sankranti (Aadi 1 to the end of Margazhi, about July 16 - January 13)
+///   - Period: June solstice to December solstice (about June 21 - December 21)
 ///   - During this period, days gradually shorten in the Northern Hemisphere
 public enum Ayana: String, Equatable, Sendable, Codable {
-    /// Uttarayanam: Sun's northward journey (Thai 1 → end of Aani)
-    /// Approximately January 14 - July 15
+    /// Uttarayanam: Sun's northward journey (December solstice → June solstice)
+    /// Approximately December 21 - June 21
     case uttarayanam
     
-    /// Dakshinayanam: Sun's southward journey (Aadi 1 → end of Margazhi)
-    /// Approximately July 16 - January 13
+    /// Dakshinayanam: Sun's southward journey (June solstice → December solstice)
+    /// Approximately June 21 - December 21
     case dakshinayanam
 }

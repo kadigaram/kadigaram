@@ -161,18 +161,22 @@ public class AstronomicalCalculator {
     
     /// Calculate current Ayana (Sun's directional movement) at the given moment
     ///
-    /// Follows the Tamil solar calendar: Uttarayanam begins at Makara Sankranti
-    /// (the Sun's sidereal longitude reaching 270°, Thai 1, around January 14) and
-    /// Dakshinayanam begins at Karka Sankranti (90°, Aadi 1, around July 16).
-    /// Uses the same Lahiri sidereal Sun longitude as the Tamil month calculation,
-    /// so it does not depend on the device's calendar or time zone.
+    /// Ayana follows the Sun's real north-south movement, so it switches at the
+    /// solstices: Uttarayanam begins at the December solstice (the Sun's tropical
+    /// longitude reaching 270°, around December 21) and Dakshinayanam at the June
+    /// solstice (90°, around June 21). The moment is computed for each year and is
+    /// the same everywhere on Earth, whatever the device's time zone.
+    ///
+    /// Tamil panchangams observe Uttarayana on Thai 1 (Makara Sankranti), which is
+    /// sidereal and now falls about 24 days after the December solstice.
     /// - Parameter date: The moment to calculate Ayana for
     /// - Returns: Current Ayana (Uttarayanam or Dakshinayanam)
     public func calculateAyana(for date: Date) -> Ayana {
-        let longitude = siderealSunLongitude(date: date)
+        // The Sun's tropical longitude doesn't depend on the observer's location.
+        let longitude = sunLongitude(date: date, location: CLLocationCoordinate2D(latitude: 0, longitude: 0))
 
-        // Dakshinayanam: Karka (90°) through Dhanus (up to 270°), Aadi to Margazhi
-        // Uttarayanam: Makara (270°) through Mithuna (up to 90°), Thai to Aani
+        // Dakshinayanam: June solstice (90°) up to the December solstice (270°)
+        // Uttarayanam: December solstice (270°) through the March equinox to the June solstice
         if longitude >= 90.0 && longitude < 270.0 {
             return .dakshinayanam
         }
