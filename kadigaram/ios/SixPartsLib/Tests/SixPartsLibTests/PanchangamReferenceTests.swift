@@ -34,8 +34,7 @@ import CoreLocation
 /// - The Tamil date is checked at 07:00 and 21:00 local time with the device time zone set to the place's zone,
 ///   since the Tamil date of a civil day should not change during the day.
 ///
-/// Known mismatches: the app's Moon position uses only six correction terms, and its Tamil day count has known
-/// problems, so some cases don't match today. They are listed in `knownMismatches` and run with
+/// Known mismatches: the app's Tamil day count has known problems, so some cases don't match today. They are listed in `knownMismatches` and run with
 /// `XCTExpectFailure`, so CI stays green while they still fail. The expectation is strict: when a fix makes a case
 /// match, the test fails until that case is removed from the list.
 final class PanchangamReferenceTests: XCTestCase {
@@ -176,16 +175,6 @@ final class PanchangamReferenceTests: XCTestCase {
     /// Cases that don't match the reference today. Keys are "<place> <date> <check>".
     /// Remove a key once a fix makes that case match.
     static let knownMismatches: Set<String> = [
-        // Moon position (6 correction terms) puts the change on the wrong side of sunrise.
-        "Chennai 2026-11-18 tithi",
-        "Toronto 2026-06-21 tithi",
-        "Toronto 2026-07-14 tithi",
-        "Chennai 2026-04-08 nakshatra",
-        "Toronto 2026-04-01 nakshatra",
-        "Toronto 2026-04-13 nakshatra",
-        "Toronto 2026-11-26 nakshatra",
-        "Toronto 2026-12-27 nakshatra",
-
         // Tamil date: on a Sankranti day the month only changes once the Sun crosses, and day 1 often lands
         // a day late, so day numbers run one behind for the rest of the month.
         "Chennai 2026-01-13 tamil 07:00",
