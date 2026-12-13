@@ -20,7 +20,9 @@ final class NazhigaiConversionTests: XCTestCase {
     
     func testNazhigaiZeroAtSunrise() throws {
         // GIVEN: January 29, 2026 in Cambridge, ON
-        let calendar = Calendar(identifier: .gregorian)
+        // Read the hour in Toronto time, not the machine's time zone.
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "America/Toronto")!
         var components = DateComponents()
         components.year = 2026
         components.month = 1

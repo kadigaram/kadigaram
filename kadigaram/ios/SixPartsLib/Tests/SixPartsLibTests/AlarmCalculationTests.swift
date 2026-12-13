@@ -146,7 +146,10 @@ final class AlarmCalculationTests: XCTestCase {
     
     func validateScenario(name: String, nowDay: Int, nowHour: Int, nowMinute: Int, expectations: [Int: Cycle]) {
         let now = makeDate(day: nowDay, hour: nowHour, minute: nowMinute)
-        let calendar = Calendar.current
+        // Use the scenario's own time zone (Chennai), not the machine's, so that
+        // "today at noon" means the same day wherever the tests run.
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = timeZone
         
         print("🔸 Verifying Scenario: \(name) @ \(now)")
         

@@ -18,14 +18,6 @@ jobs:
     # The app targets iOS 26.1, so it needs a runner with Xcode 26 and an iOS 26 SDK.
     runs-on: macos-26
     timeout-minutes: 60
-    env:
-      # Some SixPartsLib tests read hours and days with Calendar.current, so they
-      # depend on the machine's time zone. They were written on a machine in
-      # Toronto, and GitHub's runners use UTC, so run them in Toronto time.
-      # TEST_RUNNER_TZ passes TZ to the test process inside the simulator.
-      TZ: America/Toronto
-      TEST_RUNNER_TZ: America/Toronto
-      SIMCTL_CHILD_TZ: America/Toronto
     defaults:
       run:
         working-directory: kadigaram/ios
