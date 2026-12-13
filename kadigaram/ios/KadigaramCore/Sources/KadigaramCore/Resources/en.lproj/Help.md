@@ -9,8 +9,8 @@ The day is divided into **60 Nazhigai** (Ghatika) starting from sunrise.
 
 ## ☀️ Ayana Indicator
 The arrow in the center shows the Sun's annual journey:
-- **↑ Uttarayanam**: Northward journey (approx. Dec 22 - Jun 21)
-- **↓ Dakshinayanam**: Southward journey (approx. Jun 22 - Dec 21)
+- **↑ Uttarayanam**: Northward journey, from Thai 1 (approx. Jan 14 - Jul 15)
+- **↓ Dakshinayanam**: Southward journey, from Aadi 1 (approx. Jul 16 - Jan 13)
 
 ## 🌙 Moon Phases
 - The **outer ring** shows the moon phase (Tithi).

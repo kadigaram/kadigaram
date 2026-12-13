@@ -159,30 +159,23 @@ public class AstronomicalCalculator {
     
     // MARK: - Ayana Calculation (Feature 009)
     
-    /// Calculate current Ayana (Sun's directional movement) based on date
-    /// Uses simplified calendar-based approach with standard solstice dates
-    /// - Parameter date: The date to calculate Ayana for
+    /// Calculate current Ayana (Sun's directional movement) at the given moment
+    ///
+    /// Follows the Tamil solar calendar: Uttarayanam begins at Makara Sankranti
+    /// (the Sun's sidereal longitude reaching 270°, Thai 1, around January 14) and
+    /// Dakshinayanam begins at Karka Sankranti (90°, Aadi 1, around July 16).
+    /// Uses the same Lahiri sidereal Sun longitude as the Tamil month calculation,
+    /// so it does not depend on the device's calendar or time zone.
+    /// - Parameter date: The moment to calculate Ayana for
     /// - Returns: Current Ayana (Uttarayanam or Dakshinayanam)
     public func calculateAyana(for date: Date) -> Ayana {
-        let calendar = Calendar.current
-        let components = calendar.dateComponents([.month, .day], from: date)
-        
-        guard let month = components.month, let day = components.day else {
-            // Fallback: assume Uttarayanam (safer default for most of year)
-            return .uttarayanam
-        }
-        
-        // Uttarayanam: Dec 22 - Jun 21
-        // Dakshinayanam: Jun 22 - Dec 21
-        
-        // Check for Dakshinayanam period
-        if (month == 6 && day >= 22) ||      // June 22-30
-           (month > 6 && month < 12) ||      // July-November
-           (month == 12 && day < 22) {       // December 1-21
+        let longitude = siderealSunLongitude(date: date)
+
+        // Dakshinayanam: Karka (90°) through Dhanus (up to 270°), Aadi to Margazhi
+        // Uttarayanam: Makara (270°) through Mithuna (up to 90°), Thai to Aani
+        if longitude >= 90.0 && longitude < 270.0 {
             return .dakshinayanam
         }
-        
-        // Otherwise Uttarayanam (Jan-May, Jun 1-21, Dec 22-31)
         return .uttarayanam
     }
 
