@@ -84,3 +84,41 @@ jobs:
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGN_IDENTITY=""
+
+      # The app's own tests (KadigaramTests and KadigaramUITests) need a real
+      # simulator, so they are built once here and then run in two steps.
+      - name: Build the app's unit and UI tests
+        id: build_tests
+        if: ${{ !cancelled() && steps.sim.outcome == 'success' }}
+        run: |
+          set -o pipefail
+          xcodebuild build-for-testing \
+            -project kadigaram.xcodeproj \
+            -scheme kadigaram \
+            -destination "id=${{ steps.sim.outputs.id }}" \
+            -derivedDataPath "$RUNNER_TEMP/dd-app" \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY=""
+
+      - name: Run the app's unit tests
+        if: ${{ !cancelled() && steps.build_tests.outcome == 'success' }}
+        run: |
+          set -o pipefail
+          xcodebuild test-without-building \
+            -project kadigaram.xcodeproj \
+            -scheme kadigaram \
+            -destination "id=${{ steps.sim.outputs.id }}" \
+            -derivedDataPath "$RUNNER_TEMP/dd-app" \
+            -only-testing:KadigaramTests
+
+      - name: Run the app's UI tests
+        if: ${{ !cancelled() && steps.build_tests.outcome == 'success' }}
+        run: |
+          set -o pipefail
+          xcodebuild test-without-building \
+            -project kadigaram.xcodeproj \
+            -scheme kadigaram \
+            -destination "id=${{ steps.sim.outputs.id }}" \
+            -derivedDataPath "$RUNNER_TEMP/dd-app" \
+            -only-testing:KadigaramUITests

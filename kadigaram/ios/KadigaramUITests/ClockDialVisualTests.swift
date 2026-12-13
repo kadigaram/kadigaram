@@ -13,6 +13,7 @@ final class ClockDialVisualTests: XCTestCase {
         continueAfterFailure = false
     }
 
+    @MainActor
     func testClockDialAppearance() throws {
         let app = XCUIApplication()
         app.launch()
@@ -37,6 +38,7 @@ final class ClockDialVisualTests: XCTestCase {
         add(attachment)
     }
     
+    @MainActor
     func testDarkModeAppearance() throws {
         let app = XCUIApplication()
         app.launchArguments.append("-ui_testing") // Pattern to mock if needed
