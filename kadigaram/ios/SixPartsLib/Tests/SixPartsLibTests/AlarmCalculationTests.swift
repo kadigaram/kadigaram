@@ -64,12 +64,13 @@ final class AlarmCalculationTests: XCTestCase {
             ]
         )
         
-        // Scenario 4: At Sunset (18:35 approx)
-        // After 30th Na (18:30 for Mock, similar for Real).
+        // Scenario 4: Just after sunset (18:45)
+        // After 30th Na. With Chennai's real sunrise on Feb 1 (about 06:35 IST),
+        // the 30th Na falls at about 18:35:27, so 18:35 was still before it.
         // 15, 30 passed -> Tomorrow. 45, 59 Future -> Today.
         validateScenario(
-            name: "At Sunset 18:35",
-            nowDay: 1, nowHour: 18, nowMinute: 35,
+            name: "After Sunset 18:45",
+            nowDay: 1, nowHour: 18, nowMinute: 45,
             expectations: [
                 15: .tomorrow,
                 30: .tomorrow,
