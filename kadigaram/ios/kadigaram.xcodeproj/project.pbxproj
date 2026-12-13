@@ -15,7 +15,6 @@
 		BB0B20CE2F15D63200EEC814 /* SwiftUI.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = BB0B20CD2F15D63200EEC814 /* SwiftUI.framework */; };
 		BB0B20DD2F15D63300EEC814 /* KadigaramWidgetExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = BB0B20CA2F15D63200EEC814 /* KadigaramWidgetExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		BB0B20F12F15DC7100EEC814 /* KadigaramCore in Frameworks */ = {isa = PBXBuildFile; productRef = BB0B20F02F15DC7100EEC814 /* KadigaramCore */; };
-		7E570000000000000000000D /* KadigaramCore in Frameworks */ = {isa = PBXBuildFile; productRef = 7E570000000000000000000C /* KadigaramCore */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -196,7 +195,6 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				7E570000000000000000000D /* KadigaramCore in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -405,7 +403,6 @@
 			);
 			name = KadigaramTests;
 			packageProductDependencies = (
-				7E570000000000000000000C /* KadigaramCore */,
 			);
 			productName = KadigaramTests;
 			productReference = 7E5700000000000000000002 /* KadigaramTests.xctest */;
@@ -971,10 +968,6 @@
 			productName = KadigaramCore;
 		};
 		BB0B20F02F15DC7100EEC814 /* KadigaramCore */ = {
-			isa = XCSwiftPackageProductDependency;
-			productName = KadigaramCore;
-		};
-		7E570000000000000000000C /* KadigaramCore */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = KadigaramCore;
 		};
