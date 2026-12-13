@@ -1,6 +1,5 @@
 import XCTest
 import CoreLocation
-import Solar
 @testable import SixPartsLib
 
 /// Compares the app's sunrise, tithi, nakshatra and Tamil date with a published panchangam,
@@ -220,10 +219,6 @@ final class PanchangamReferenceTests: XCTestCase {
             let difference = vedicTime.sunrise.timeIntervalSince(expected)
             let actual = timeString(vedicTime.sunrise, in: ref.place)
             report("sunrise", ref, expected: ref.sunrise, actual: "\(actual) (\(Int(difference.rounded()))s)")
-            // Log Solar's own result for the same noon, with its date, to show which day's sunrise it returns.
-            if let raw = Solar(for: noon, coordinate: ref.place.coordinate)?.sunrise {
-                print("PANCHANGAM \(ref.place.name) \(ref.date) solar raw sunrise: \(dateTimeString(raw, in: ref.place))")
-            }
             check(key(ref, "sunrise"), abs(difference) <= Self.sunriseTolerance,
                   "\(ref.place.name) \(ref.date): sunrise \(actual), panchangam \(ref.sunrise) (off by \(Int(difference.rounded()))s)")
         }
@@ -317,14 +312,6 @@ final class PanchangamReferenceTests: XCTestCase {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = place.timeZone
         return calendar.date(from: DateComponents(year: d[0], month: d[1], day: d[2], hour: t[0], minute: t[1]))!
-    }
-
-    private func dateTimeString(_ date: Date, in place: Place) -> String {
-        let formatter = DateFormatter()
-        formatter.locale = Locale(identifier: "en_US_POSIX")
-        formatter.timeZone = place.timeZone
-        formatter.dateFormat = "yyyy-MM-dd HH:mm:ss"
-        return formatter.string(from: date)
     }
 
     private func timeString(_ date: Date, in place: Place) -> String {
