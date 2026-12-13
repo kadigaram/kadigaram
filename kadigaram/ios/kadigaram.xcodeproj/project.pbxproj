@@ -15,6 +15,7 @@
 		BB0B20CE2F15D63200EEC814 /* SwiftUI.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = BB0B20CD2F15D63200EEC814 /* SwiftUI.framework */; };
 		BB0B20DD2F15D63300EEC814 /* KadigaramWidgetExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = BB0B20CA2F15D63200EEC814 /* KadigaramWidgetExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		BB0B20F12F15DC7100EEC814 /* KadigaramCore in Frameworks */ = {isa = PBXBuildFile; productRef = BB0B20F02F15DC7100EEC814 /* KadigaramCore */; };
+		7E570000000000000000000D /* KadigaramCore in Frameworks */ = {isa = PBXBuildFile; productRef = 7E570000000000000000000C /* KadigaramCore */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -24,6 +25,20 @@
 			proxyType = 1;
 			remoteGlobalIDString = BB0B20C92F15D63200EEC814;
 			remoteInfo = KadigaramWidgetExtension;
+		};
+		7E570000000000000000000A /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = BB0B20862F15CE7400EEC814 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = BB0B208D2F15CE7400EEC814;
+			remoteInfo = kadigaram;
+		};
+		7E570000000000000000001A /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = BB0B20862F15CE7400EEC814 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = BB0B208D2F15CE7400EEC814;
+			remoteInfo = kadigaram;
 		};
 /* End PBXContainerItemProxy section */
 
@@ -64,6 +79,8 @@
 		BB0B23C82F2998E600EEC814 /* AlarmListView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = AlarmListView.swift; path = Kadigaram/UI/Screens/Alarms/AlarmListView.swift; sourceTree = "<group>"; };
 		BB0B23C92F2998E600EEC814 /* AlarmListViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = AlarmListViewModel.swift; path = Kadigaram/UI/Screens/Alarms/AlarmListViewModel.swift; sourceTree = "<group>"; };
 		BB0B23CD2F29993D00EEC814 /* NotificationService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = NotificationService.swift; path = Kadigaram/Services/NotificationService.swift; sourceTree = "<group>"; };
+		7E5700000000000000000002 /* KadigaramTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = KadigaramTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		7E5700000000000000000012 /* KadigaramUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = KadigaramUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -144,6 +161,16 @@
 			path = ml.lproj;
 			sourceTree = "<group>";
 		};
+		7E5700000000000000000003 /* KadigaramTests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = KadigaramTests;
+			sourceTree = "<group>";
+		};
+		7E5700000000000000000013 /* KadigaramUITests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = KadigaramUITests;
+			sourceTree = "<group>";
+		};
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -162,6 +189,21 @@
 				BB0B20F12F15DC7100EEC814 /* KadigaramCore in Frameworks */,
 				BB0B20CE2F15D63200EEC814 /* SwiftUI.framework in Frameworks */,
 				BB0B20CC2F15D63200EEC814 /* WidgetKit.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		7E5700000000000000000005 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				7E570000000000000000000D /* KadigaramCore in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		7E5700000000000000000015 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -191,6 +233,8 @@
 				BB0B20902F15CE7400EEC814 /* kadigaram */,
 				BB0B20CF2F15D63200EEC814 /* KadigaramWidget */,
 				BB0B20B02F15D26400EEC814 /* Frameworks */,
+				7E5700000000000000000003 /* KadigaramTests */,
+				7E5700000000000000000013 /* KadigaramUITests */,
 				BB0B208F2F15CE7400EEC814 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -200,6 +244,8 @@
 			children = (
 				BB0B208E2F15CE7400EEC814 /* kadigaram.app */,
 				BB0B20CA2F15D63200EEC814 /* KadigaramWidgetExtension.appex */,
+				7E5700000000000000000002 /* KadigaramTests.xctest */,
+				7E5700000000000000000012 /* KadigaramUITests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -341,6 +387,53 @@
 			productReference = BB0B20CA2F15D63200EEC814 /* KadigaramWidgetExtension.appex */;
 			productType = "com.apple.product-type.app-extension";
 		};
+		7E5700000000000000000001 /* KadigaramTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 7E5700000000000000000007 /* Build configuration list for PBXNativeTarget "KadigaramTests" */;
+			buildPhases = (
+				7E5700000000000000000004 /* Sources */,
+				7E5700000000000000000005 /* Frameworks */,
+				7E5700000000000000000006 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				7E570000000000000000000B /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				7E5700000000000000000003 /* KadigaramTests */,
+			);
+			name = KadigaramTests;
+			packageProductDependencies = (
+				7E570000000000000000000C /* KadigaramCore */,
+			);
+			productName = KadigaramTests;
+			productReference = 7E5700000000000000000002 /* KadigaramTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+		7E5700000000000000000011 /* KadigaramUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 7E5700000000000000000017 /* Build configuration list for PBXNativeTarget "KadigaramUITests" */;
+			buildPhases = (
+				7E5700000000000000000014 /* Sources */,
+				7E5700000000000000000015 /* Frameworks */,
+				7E5700000000000000000016 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				7E570000000000000000001B /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				7E5700000000000000000013 /* KadigaramUITests */,
+			);
+			name = KadigaramUITests;
+			packageProductDependencies = (
+			);
+			productName = KadigaramUITests;
+			productReference = 7E5700000000000000000012 /* KadigaramUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -356,6 +449,14 @@
 					};
 					BB0B20C92F15D63200EEC814 = {
 						CreatedOnToolsVersion = 26.1.1;
+					};
+					7E5700000000000000000001 = {
+						CreatedOnToolsVersion = 26.1.1;
+						TestTargetID = BB0B208D2F15CE7400EEC814;
+					};
+					7E5700000000000000000011 = {
+						CreatedOnToolsVersion = 26.1.1;
+						TestTargetID = BB0B208D2F15CE7400EEC814;
 					};
 				};
 			};
@@ -381,6 +482,8 @@
 			targets = (
 				BB0B208D2F15CE7400EEC814 /* kadigaram */,
 				BB0B20C92F15D63200EEC814 /* KadigaramWidgetExtension */,
+				7E5700000000000000000001 /* KadigaramTests */,
+				7E5700000000000000000011 /* KadigaramUITests */,
 			);
 		};
 /* End PBXProject section */
@@ -394,6 +497,20 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 		BB0B20C82F15D63200EEC814 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		7E5700000000000000000006 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		7E5700000000000000000016 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -420,6 +537,20 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		7E5700000000000000000004 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		7E5700000000000000000014 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
@@ -427,6 +558,16 @@
 			isa = PBXTargetDependency;
 			target = BB0B20C92F15D63200EEC814 /* KadigaramWidgetExtension */;
 			targetProxy = BB0B20DB2F15D63300EEC814 /* PBXContainerItemProxy */;
+		};
+		7E570000000000000000000B /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = BB0B208D2F15CE7400EEC814 /* kadigaram */;
+			targetProxy = 7E570000000000000000000A /* PBXContainerItemProxy */;
+		};
+		7E570000000000000000001B /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = BB0B208D2F15CE7400EEC814 /* kadigaram */;
+			targetProxy = 7E570000000000000000001A /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -692,6 +833,88 @@
 			};
 			name = Release;
 		};
+		7E5700000000000000000008 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = ZFU93X4XZM;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.1;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.dhilipkumars.kadigaramTests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				STRING_CATALOG_GENERATE_SYMBOLS = NO;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/kadigaram.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/kadigaram";
+			};
+			name = Debug;
+		};
+		7E5700000000000000000009 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = ZFU93X4XZM;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.1;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.dhilipkumars.kadigaramTests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				STRING_CATALOG_GENERATE_SYMBOLS = NO;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/kadigaram.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/kadigaram";
+			};
+			name = Release;
+		};
+		7E5700000000000000000018 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = ZFU93X4XZM;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.1;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.dhilipkumars.kadigaramUITests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				STRING_CATALOG_GENERATE_SYMBOLS = NO;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = kadigaram;
+			};
+			name = Debug;
+		};
+		7E5700000000000000000019 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = ZFU93X4XZM;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.1;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.dhilipkumars.kadigaramUITests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				STRING_CATALOG_GENERATE_SYMBOLS = NO;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = kadigaram;
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -722,6 +945,24 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
+		7E5700000000000000000007 /* Build configuration list for PBXNativeTarget "KadigaramTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				7E5700000000000000000008 /* Debug */,
+				7E5700000000000000000009 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		7E5700000000000000000017 /* Build configuration list for PBXNativeTarget "KadigaramUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				7E5700000000000000000018 /* Debug */,
+				7E5700000000000000000019 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
 /* End XCConfigurationList section */
 
 /* Begin XCSwiftPackageProductDependency section */
@@ -730,6 +971,10 @@
 			productName = KadigaramCore;
 		};
 		BB0B20F02F15DC7100EEC814 /* KadigaramCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = KadigaramCore;
+		};
+		7E570000000000000000000C /* KadigaramCore */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = KadigaramCore;
 		};

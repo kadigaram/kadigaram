@@ -8,8 +8,9 @@
 
 import XCTest
 import SwiftUI
-@testable import Kadigaram
+@testable import kadigaram
 
+@MainActor
 final class LayoutConfigurationTests: XCTestCase {
     
     // MARK: - Dial Size Calculation Tests
