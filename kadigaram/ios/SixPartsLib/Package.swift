@@ -26,6 +26,10 @@ let package = Package(
         ),
         .testTarget(
             name: "SixPartsLibTests",
-            dependencies: ["SixPartsLib"]),
+            dependencies: [
+                "SixPartsLib",
+                // The tests compute each day's real sunrise to build their scenarios.
+                .product(name: "Solar", package: "Solar"),
+            ]),
     ]
 )

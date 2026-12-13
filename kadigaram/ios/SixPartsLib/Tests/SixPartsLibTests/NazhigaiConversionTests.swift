@@ -1,5 +1,6 @@
 import XCTest
 import CoreLocation
+import Solar
 @testable import SixPartsLib
 
 /// Unit tests for Nazhigai:Vinazhigai to Date/Time conversion
@@ -43,17 +44,17 @@ final class NazhigaiConversionTests: XCTestCase {
             location: cambridgeON
         )
         
-        // THEN: Should return sunrise time
+        // THEN: Should return that day's real sunrise, as the Solar package computes it
         XCTAssertNotNil(result, "Result should not be nil")
         
         if let result = result {
-            // Verify it's close to sunrise time (between 7-8 AM in winter)
-            let resultComponents = calendar.dateComponents([.hour], from: result)
-            if let hour = resultComponents.hour {
-                XCTAssertEqual(hour, 7, accuracy: 1, "Nazhigai 0 should be around sunrise (7-8 AM)")
-            } else {
-                XCTFail("Could not extract hour from result")
-            }
+            let sunrise = try XCTUnwrap(Solar(for: referenceDate, coordinate: cambridgeON)?.sunrise)
+            XCTAssertEqual(result.timeIntervalSince(sunrise), 0, accuracy: 1,
+                           "Nazhigai 0 should be exactly at sunrise")
+            
+            // And that sunrise should be a winter morning in Toronto time (about 7:45 AM)
+            let hour = calendar.component(.hour, from: result)
+            XCTAssertEqual(hour, 7, accuracy: 1, "Nazhigai 0 should be around sunrise (7-8 AM)")
         }
     }
     
