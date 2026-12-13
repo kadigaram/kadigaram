@@ -12,5 +12,6 @@ import SwiftUI
 struct KadigaramWidgetBundle: WidgetBundle {
     var body: some Widget {
         KadigaramWidget()
+        NazhigaiAlarmLiveActivity()
     }
 }
