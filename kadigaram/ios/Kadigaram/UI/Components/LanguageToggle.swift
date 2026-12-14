@@ -11,7 +11,7 @@ struct LanguageToggle: View {
                 bhashaEngine.setLanguage(newLanguage)
             }
         )) {
-            ForEach(AppLanguage.allCases, id: \.self) { language in
+            ForEach(AppLanguage.available, id: \.self) { language in
                 Text(languageName(for: language)).tag(language)
             }
         } label: {

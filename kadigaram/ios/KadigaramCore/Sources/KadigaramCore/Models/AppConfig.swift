@@ -2,13 +2,25 @@ import Foundation
 import CoreLocation
 import SixPartsLib  // Import for CalendarSystem enum
 
-public enum AppLanguage: String, CaseIterable, Codable {
+public enum AppLanguage: String, CaseIterable, Codable, Sendable {
     case english = "en"
     case sanskrit = "sa"
     case tamil = "ta"
     case telugu = "te"
     case kannada = "kn"
     case malayalam = "ml"
+
+    /// Languages offered in this release. Telugu, Kannada and Malayalam have no translations yet,
+    /// so they stay out of the picker until they do.
+    public static let available: [AppLanguage] = [.english, .tamil, .sanskrit]
+
+    /// The language saved under `rawValue`, or English if it isn't offered in this release.
+    public static func availableLanguage(from rawValue: String?) -> AppLanguage {
+        guard let rawValue, let language = AppLanguage(rawValue: rawValue), available.contains(language) else {
+            return .english
+        }
+        return language
+    }
 }
 
 public enum CalendarSystem: String, CaseIterable, Codable {
@@ -60,7 +72,7 @@ public class AppConfig: ObservableObject {
     }
     
     public init() {
-        self.language = AppLanguage(rawValue: UserDefaults.standard.string(forKey: "user_locale") ?? "en") ?? .english
+        self.language = AppLanguage.availableLanguage(from: UserDefaults.standard.string(forKey: "user_locale"))
         self.calendarSystem = CalendarSystem(rawValue: UserDefaults.standard.string(forKey: "calendar_mode") ?? "solar") ?? .solar
         self.isManualLocation = UserDefaults.standard.bool(forKey: "is_manual_location")
         self.manualLatitude = UserDefaults.standard.double(forKey: "manual_lat") // Default 0.0

@@ -137,3 +137,19 @@
 "ritu_sharad" = "ஷரத்";    // Sharad (sometimes written as சரத்)
 "ritu_hemanta" = "ஹேமந்த"; // Hemanta
 "ritu_shishira" = "ஷிஷிர";  // Shishira (sometimes written as சிசிர)
+
+/* Lunar months */
+"month_chaitra" = "சைத்ர";
+"month_vaishakha" = "வைசாக";
+"month_jyeshtha" = "ஜ்யேஷ்ட";
+"month_ashadha" = "ஆஷாட";
+"month_shravana" = "ஸ்ராவண";
+"month_bhadrapada" = "பாத்ரபத";
+"month_ashvina" = "ஆஸ்வயுஜ";
+"month_kartika" = "கார்த்திக";
+"month_margashirsha" = "மார்கசீர்ஷ";
+"month_pausha" = "பௌஷ";
+"month_magha" = "மாக";
+"month_phalguna" = "பால்குன";
+
+"Help" = "உதவி";

@@ -17,7 +17,7 @@ public class BhashaEngine: BhashaEngineProvider {
     public init(initialLanguage: AppLanguage = .english) {
         // Load from persisted choice or default
         let savedLang = UserDefaults.standard.string(forKey: "user_locale") ?? initialLanguage.rawValue
-        self.currentLanguage = AppLanguage(rawValue: savedLang) ?? initialLanguage
+        self.currentLanguage = AppLanguage.availableLanguage(from: savedLang)
     }
     
     public func setLanguage(_ language: AppLanguage) {
