@@ -9,19 +9,6 @@ import AlarmKit
 import ActivityKit
 #endif
 
-// MARK: - Alarm Metadata
-
-/// Custom metadata for Nazhigai alarms - required by AlarmKit
-#if canImport(AlarmKit)
-@available(iOS 26, *)
-struct NazhigaiAlarmMetadata: AlarmMetadata {
-    var alarmId: String
-    var nazhigai: Int
-    var vinazhigai: Int
-    var label: String
-}
-#endif
-
 // MARK: - AlarmKit Service
 
 /// Service for managing system Clock app alarms via AlarmKit (iOS 26+)
@@ -32,6 +19,9 @@ public final class AlarmKitService {
     public static let shared = AlarmKitService()
     
     private let locationManager = LocationManager.shared
+    
+    /// How long Snooze waits before the alarm rings again (9 minutes).
+    static let snoozeDuration: TimeInterval = 9 * 60
     
     private init() {}
     
@@ -84,41 +74,25 @@ public final class AlarmKitService {
         // 1. Create the Schedule - use .fixed for a one-shot alarm at a specific date
         let schedule = Alarm.Schedule.fixed(targetDate)
         
-        // 2. Create buttons
-        let stopButton = AlarmButton(
-            text: LocalizedStringResource(stringLiteral: "Stop"),
-            textColor: Color.red,
-            systemImageName: "stop.circle.fill"
-        )
-        
+        // 2. Create the snooze button. The system provides the Stop button.
         let snoozeButton = AlarmButton(
             text: LocalizedStringResource(stringLiteral: "Snooze"),
             textColor: Color.blue,
             systemImageName: "clock.arrow.2.circlepath"
         )
         
-        // 3. Create the Presentation with Alert
-        // Using deprecated init for iOS 26.0 compatibility (newer init requires iOS 26.1+)
-        // Silence deprecation warning since we need 26.0 support
-        let presentation: AlarmPresentation
-        if #available(iOS 26.1, *) {
-            // Use modern init without stopButton (system-provided)
-            let alert = AlarmPresentation.Alert(
-                title: LocalizedStringResource(stringLiteral: title),
-                secondaryButton: snoozeButton,
-                secondaryButtonBehavior: .countdown
-            )
-            presentation = AlarmPresentation(alert: alert)
-        } else {
-            // iOS 26.0 - use deprecated init with explicit stopButton
-            let alert = AlarmPresentation.Alert(
-                title: LocalizedStringResource(stringLiteral: title),
-                stopButton: stopButton,
-                secondaryButton: snoozeButton,
-                secondaryButtonBehavior: .countdown
-            )
-            presentation = AlarmPresentation(alert: alert)
-        }
+        // 3. Create the presentation. Snooze uses the `.countdown` behaviour, so the
+        // alarm also needs a countdown presentation for the snoozed state, which the
+        // widget extension draws as a Live Activity (NazhigaiAlarmLiveActivity).
+        let alert = AlarmPresentation.Alert(
+            title: LocalizedStringResource(stringLiteral: title),
+            secondaryButton: snoozeButton,
+            secondaryButtonBehavior: .countdown
+        )
+        let countdown = AlarmPresentation.Countdown(
+            title: LocalizedStringResource(stringLiteral: title)
+        )
+        let presentation = AlarmPresentation(alert: alert, countdown: countdown, paused: nil)
         
         // 4. Create Metadata
         let metadata = NazhigaiAlarmMetadata(
@@ -142,7 +116,8 @@ public final class AlarmKitService {
         // 7. Create configuration with App Intents
         let sound: AlertConfiguration.AlertSound = .default
         let configuration = AlarmManager.AlarmConfiguration<NazhigaiAlarmMetadata>(
-            countdownDuration: nil,
+            // Snoozing re-alerts after `snoozeDuration`; no countdown before the first alert.
+            countdownDuration: Alarm.CountdownDuration(preAlert: nil, postAlert: Self.snoozeDuration),
             schedule: schedule,
             attributes: attributes,
             stopIntent: stopIntent,
