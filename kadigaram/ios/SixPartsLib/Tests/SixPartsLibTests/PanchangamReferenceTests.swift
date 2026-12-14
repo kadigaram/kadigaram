@@ -34,9 +34,9 @@ import CoreLocation
 /// - The Tamil date is checked at 07:00 and 21:00 local time with the device time zone set to the place's zone,
 ///   since the Tamil date of a civil day should not change during the day.
 ///
-/// Known mismatches: the app's Tamil day count has known problems, so some cases don't match today. They are listed in `knownMismatches` and run with
-/// `XCTExpectFailure`, so CI stays green while they still fail. The expectation is strict: when a fix makes a case
-/// match, the test fails until that case is removed from the list.
+/// Known mismatches: a case that doesn't match the reference yet can be listed in `knownMismatches`, and it then runs
+/// with `XCTExpectFailure`, so CI stays green while it still fails. The expectation is strict: when a fix makes a case
+/// match, the test fails until that case is removed from the list. The list is empty today.
 final class PanchangamReferenceTests: XCTestCase {
 
     // MARK: - Places
@@ -174,26 +174,7 @@ final class PanchangamReferenceTests: XCTestCase {
 
     /// Cases that don't match the reference today. Keys are "<place> <date> <check>".
     /// Remove a key once a fix makes that case match.
-    static let knownMismatches: Set<String> = [
-        // Tamil date: on a Sankranti day the month only changes once the Sun crosses, and day 1 often lands
-        // a day late, so day numbers run one behind for the rest of the month.
-        "Chennai 2026-01-13 tamil 07:00",
-        "Chennai 2026-01-13 tamil 21:00",
-        "Chennai 2026-01-14 tamil 07:00",
-        "Chennai 2026-01-29 tamil 07:00",
-        "Chennai 2026-01-29 tamil 21:00",
-        "Chennai 2026-02-10 tamil 07:00",
-        "Chennai 2026-02-10 tamil 21:00",
-        "Chennai 2026-04-08 tamil 07:00",
-        "Chennai 2026-04-08 tamil 21:00",
-        "Chennai 2026-04-14 tamil 07:00",
-        "Chennai 2026-07-16 tamil 07:00",
-        "Chennai 2026-07-16 tamil 21:00",
-        "Chennai 2026-10-17 tamil 07:00",
-        "Chennai 2026-10-17 tamil 21:00",
-        "Chennai 2026-11-16 tamil 21:00",
-        "Chennai 2026-12-16 tamil 07:00",
-    ]
+    static let knownMismatches: Set<String> = []
 
     /// Sunrise tolerance in seconds.
     static let sunriseTolerance: TimeInterval = 120

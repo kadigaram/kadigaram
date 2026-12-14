@@ -36,75 +36,50 @@ public class TamilCalendarCalculator {
     
     /// Calculate Tamil calendar date for given date/location
     ///
+    /// The Tamil date belongs to the civil day in `timeZone`, so it doesn't change during the day.
+    /// A month's day 1 is the day of its Sankranti if the Sun crosses before that day's sunset,
+    /// otherwise the next day. So the month for a day is the Rasi the Sun is in at that day's sunset.
+    ///
     /// - Parameters:
     ///   - date: Gregorian date and time
     ///   - location: Geographic coordinates
-    ///   - timeZone: Local time zone
+    ///   - timeZone: Local time zone; decides which civil day `date` falls on
     /// - Returns: Tamil date with month and day number
     public func calculateTamilDate(
         for date: Date,
         location: CLLocationCoordinate2D,
         timeZone: TimeZone
     ) -> TamilDate {
-        // Step 1: Get Sun's sidereal longitude for current date
-        let currentSunPosition = astronomicalCalculator.siderealSunLongitude(date: date)
+        let calendar = Self.calendar(in: timeZone)
+        let dayStart = calendar.startOfDay(for: date)
         
-        // Step 2: Identify current Tamil month from Rasi
-        let rasiIndex = Int(currentSunPosition / 30.0)
+        // Step 1: The month is the Rasi the Sun is in at this day's sunset
+        let sunset = sunsetTime(onDayContaining: date, location: location, timeZone: timeZone)
+        let sunPositionAtSunset = astronomicalCalculator.siderealSunLongitude(date: sunset)
+        let rasiIndex = Int(sunPositionAtSunset / 30.0) % 12
         let monthName = tamilMonthName(for: rasiIndex)
         let rasiDegree = Double(rasiIndex) * 30.0
+        let ritu = Self.ritu(forRasiIndex: rasiIndex)
         
-        // Calculate Ritu based on Rasi Index (Solar Month)
-        // 0-Chithirai, 1-Vaigasi -> Vasanta
-        // 2-Aani, 3-Aadi -> Grishma
-        // 4-Aavani, 5-Purattasi -> Varsha
-        // 6-Aippasi, 7-Karthigai -> Sharad
-        // 8-Margazhi, 9-Thai -> Hemanta
-        // 10-Masi, 11-Panguni -> Shishira
-        let normalizedIndex = rasiIndex % 12
-        let ritu: Ritu
-        switch normalizedIndex {
-        case 0, 1: ritu = .vasanta
-        case 2, 3: ritu = .grishma
-        case 4, 5: ritu = .varsha
-        case 6, 7: ritu = .sharad
-        case 8, 9: ritu = .hemanta
-        default:   ritu = .shishira
-        }
-        
-        // Step 3: Find exact Sankranti timestamp
-        guard let sankrantiTime = findSankranti(targetDegree: rasiDegree, searchEnd: date) else {
+        // Step 2: Find when the Sun entered this Rasi (on or before this day's sunset)
+        guard let sankrantiTime = findSankranti(targetDegree: rasiDegree, searchEnd: sunset) else {
             // Fallback if Sankranti not found (should not happen in normal circumstances)
             return TamilDate(
                 monthName: monthName,
                 dayNumber: 1,
                 sankrantiTimestamp: date,
-                dayOneDate: date,
+                dayOneDate: dayStart,
                 rasiDegree: rasiDegree,
                 ritu: ritu
             )
         }
         
-        // Step 4: Apply sunset rule to determine Day 1
+        // Step 3: Apply the sunset rule to find Day 1
         let dayOneDate = applySunsetRule(sankrantiTime: sankrantiTime, location: location, timeZone: timeZone)
         
-        // DEBUG: Print intermediate values
-        let formatter = DateFormatter()
-        formatter.dateFormat = "yyyy-MM-dd HH:mm:ss"
-        print("🔍 Tamil Date Calculation DEBUG:")
-        print("   Sankranti time: \(formatter.string(from: sankrantiTime))")
-        print("   Day One date: \(formatter.string(from: dayOneDate))")
-        print("   Current date: \(formatter.string(from: date))")
-        
-        // Step 5: Calculate current Tamil day number
-        // Use start of day for both dates to get accurate day count
-        let calendar = Calendar.current
-        let currentDayStart = calendar.startOfDay(for: date)
-        let daysSinceDayOne = calendar.dateComponents([.day], from: dayOneDate, to: currentDayStart).day ?? 0
+        // Step 4: Count civil days from Day 1 in the local calendar
+        let daysSinceDayOne = calendar.dateComponents([.day], from: dayOneDate, to: dayStart).day ?? 0
         let tamilDayNumber = daysSinceDayOne + 1
-        
-        print("   Days since Day One: \(daysSinceDayOne)")
-        print("   Tamil day number: \(tamilDayNumber)")
         
         return TamilDate(
             monthName: monthName,
@@ -114,6 +89,20 @@ public class TamilCalendarCalculator {
             rasiDegree: rasiDegree,
             ritu: ritu
         )
+    }
+    
+    /// Ritu (season) for a solar month, by Rasi index.
+    /// 0-Chithirai, 1-Vaigasi: Vasanta; 2-Aani, 3-Aadi: Grishma; 4-Aavani, 5-Purattasi: Varsha;
+    /// 6-Aippasi, 7-Karthigai: Sharad; 8-Margazhi, 9-Thai: Hemanta; 10-Masi, 11-Panguni: Shishira.
+    static func ritu(forRasiIndex rasiIndex: Int) -> Ritu {
+        switch rasiIndex % 12 {
+        case 0, 1: return .vasanta
+        case 2, 3: return .grishma
+        case 4, 5: return .varsha
+        case 6, 7: return .sharad
+        case 8, 9: return .hemanta
+        default:   return .shishira
+        }
     }
     
     // MARK: - Sankranti Search
@@ -127,7 +116,7 @@ public class TamilCalendarCalculator {
 /// - Returns: Sankranti timestamp (UTC)
 public func findSankranti(targetDegree: Double, searchEnd: Date) -> Date? {
     // 1. Search Window: 32 days back is correct
-    let searchStart = Calendar.current.date(byAdding: .day, value: -32, to: searchEnd)!
+    let searchStart = searchEnd.addingTimeInterval(-32 * 86400)
     
     var low = searchStart.timeIntervalSince1970
     var high = searchEnd.timeIntervalSince1970
@@ -166,29 +155,50 @@ public func findSankranti(targetDegree: Double, searchEnd: Date) -> Date? {
     /// - Parameters:
     ///   - sankrantiTime: Exact Sankranti timestamp
     ///   - location: Geographic location
-    ///   - timeZone: Local time zone
-    /// - Returns: Date that is Day 1 of Tamil month
+    ///   - timeZone: Local time zone; decides which civil day the Sankranti falls on
+    /// - Returns: Start of the local day that is Day 1 of the Tamil month
     public func applySunsetRule(
         sankrantiTime: Date,
         location: CLLocationCoordinate2D,
         timeZone: TimeZone
     ) -> Date {
-        // Get sunset time on Sankranti date
-        let calendar = Calendar.current
+        let calendar = Self.calendar(in: timeZone)
         let sankrantiDayStart = calendar.startOfDay(for: sankrantiTime)
-        
-        // Use Solar library to get sunset
-        let solar = Solar(for: sankrantiDayStart, coordinate: location)
-        let sunsetTime = solar?.sunset ?? sankrantiDayStart.addingTimeInterval(18 * 3600) // Fallback: 6 PM
+        let sunset = sunsetTime(onDayContaining: sankrantiTime, location: location, timeZone: timeZone)
         
         // Vakya/Thirukanitha rule:
         // If Sankranti occurs before sunset: that day is Day 1
         // If Sankranti occurs after sunset: next day is Day 1
-        if sankrantiTime < sunsetTime {
+        if sankrantiTime < sunset {
             return sankrantiDayStart
         } else {
             return calendar.date(byAdding: .day, value: 1, to: sankrantiDayStart)!
         }
+    }
+    
+    /// Sunset on the local civil day that contains `date`.
+    ///
+    /// Solar works out sunset for the UTC calendar day of the date it is given, so it gets noon UTC
+    /// on the local date. Passing the local midnight instead gives the previous day's sunset for places
+    /// east of UTC, such as India, which made Day 1 land a day late.
+    func sunsetTime(onDayContaining date: Date, location: CLLocationCoordinate2D, timeZone: TimeZone) -> Date {
+        let localCalendar = Self.calendar(in: timeZone)
+        let localDay = localCalendar.dateComponents([.year, .month, .day], from: date)
+        var noonUTC = localDay
+        noonUTC.hour = 12
+        let utcCalendar = Self.calendar(in: TimeZone(identifier: "UTC")!)
+        if let solarDay = utcCalendar.date(from: noonUTC),
+           let sunset = Solar(for: solarDay, coordinate: location)?.sunset {
+            return sunset
+        }
+        // Polar day or night: fall back to 6 PM local time
+        return localCalendar.date(bySettingHour: 18, minute: 0, second: 0, of: date) ?? date
+    }
+    
+    private static func calendar(in timeZone: TimeZone) -> Calendar {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = timeZone
+        return calendar
     }
     
     // MARK: - Helper Methods
