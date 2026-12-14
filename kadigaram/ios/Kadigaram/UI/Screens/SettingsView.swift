@@ -6,6 +6,16 @@ struct SettingsView: View {
     @Environment(\.dismiss) var dismiss
     @State private var showLocationSearch = false
     
+    static let privacyPolicyURL = URL(string: "https://github.com/kadigaram/kadigaram/blob/master/PRIVACY.md")!
+    
+    /// The version and build number from the app bundle, such as "1.0 (1)".
+    static var appVersion: String {
+        let info = Bundle.main.infoDictionary
+        let version = info?["CFBundleShortVersionString"] as? String ?? "1.0"
+        let build = info?["CFBundleVersion"] as? String ?? "1"
+        return "\(version) (\(build))"
+    }
+    
     var body: some View {
         NavigationStack {
             Form {
@@ -53,9 +63,10 @@ struct SettingsView: View {
                     HStack {
                         Text("Version")
                         Spacer()
-                        Text("1.0.0 (Alpha)")
+                        Text(Self.appVersion)
                             .foregroundColor(.secondary)
                     }
+                    Link("Privacy Policy", destination: Self.privacyPolicyURL)
                 }
             }
             .navigationTitle("Settings")
