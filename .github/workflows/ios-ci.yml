@@ -85,6 +85,15 @@ jobs:
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGN_IDENTITY=""
 
+      - name: Check the privacy manifests are in the app and widget
+        if: ${{ !cancelled() }}
+        run: |
+          APP="$RUNNER_TEMP/dd-app/Build/Products/Debug-iphonesimulator/kadigaram.app"
+          for f in "$APP/PrivacyInfo.xcprivacy" "$APP/PlugIns/KadigaramWidgetExtension.appex/PrivacyInfo.xcprivacy"; do
+            if [ ! -f "$f" ]; then echo "Missing $f"; exit 1; fi
+            plutil -lint "$f"
+          done
+
       # The app's own tests (KadigaramTests and KadigaramUITests) need a real
       # simulator, so they are built once here and then run in two steps.
       - name: Build the app's unit and UI tests
