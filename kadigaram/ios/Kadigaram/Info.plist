@@ -6,14 +6,15 @@
 	<array>
 		<string>com.kadigaram.alarmSync</string>
 	</array>
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
 	<key>NSAlarmKitUsageDescription</key>
 	<string>Kadigaram uses AlarmKit to set alarms in your Clock app for Nazhigai times.</string>
-	<key>UIAppFonts</key>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>Kadigaram uses your location to work out sunrise and Nazhigai time where you are. Your location stays on your device.</string>
+	<key>UIBackgroundModes</key>
 	<array>
-		<string>NotoSans-Regular.ttf</string>
-		<string>NotoSans-Bold.ttf</string>
-		<string>Eczar-Regular.ttf</string>
-		<string>Eczar-Bold.ttf</string>
+		<string>fetch</string>
 	</array>
 </dict>
 </plist>

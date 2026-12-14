@@ -704,6 +704,7 @@
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = kadigaram/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = Kadigaram;
 				INFOPLIST_KEY_LSSupportsOpeningDocumentsInPlace = NO;
 				INFOPLIST_KEY_NSSupportsLiveActivities = YES;
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
@@ -743,6 +744,7 @@
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = kadigaram/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = Kadigaram;
 				INFOPLIST_KEY_LSSupportsOpeningDocumentsInPlace = NO;
 				INFOPLIST_KEY_NSSupportsLiveActivities = YES;
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
@@ -779,7 +781,7 @@
 				DEVELOPMENT_TEAM = ZFU93X4XZM;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = KadigaramWidget/Info.plist;
-				INFOPLIST_KEY_CFBundleDisplayName = KadigaramWidget;
+				INFOPLIST_KEY_CFBundleDisplayName = Kadigaram;
 				INFOPLIST_KEY_NSHumanReadableCopyright = "";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
@@ -810,7 +812,7 @@
 				DEVELOPMENT_TEAM = ZFU93X4XZM;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = KadigaramWidget/Info.plist;
-				INFOPLIST_KEY_CFBundleDisplayName = KadigaramWidget;
+				INFOPLIST_KEY_CFBundleDisplayName = Kadigaram;
 				INFOPLIST_KEY_NSHumanReadableCopyright = "";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
