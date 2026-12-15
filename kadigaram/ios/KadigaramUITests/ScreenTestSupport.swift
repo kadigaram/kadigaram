@@ -108,6 +108,18 @@ enum ScreenTest {
         return value.label
     }
 
+    /// "06 : 01" as a count of vinazhigai since sunrise (6 × 60 + 1). The test clock runs on from the
+    /// fixed date, so two readings a minute apart differ by a few vinazhigai; a new place differs by far more.
+    static func vinazhigai(_ text: String) -> Int {
+        let parts = text.split(separator: ":").map { Int($0.trimmingCharacters(in: .whitespaces)) ?? 0 }
+        return parts.count == 2 ? parts[0] * 60 + parts[1] : 0
+    }
+
+    /// True when two dial readings are far enough apart (over 24 minutes) to be different places.
+    static func differentPlace(_ a: String, _ b: String) -> Bool {
+        abs(vinazhigai(a) - vinazhigai(b)) > 60
+    }
+
     /// The date line under the Gregorian date, such as "Parabhava • Thai 1 • Sapthami".
     @MainActor
     static func dateLine(_ app: XCUIApplication) -> String {
@@ -138,10 +150,14 @@ extension XCTestCase {
     }
 
     /// Runs `assertion` as a known issue that is expected to fail. It is strict, so once the app is fixed
-    /// the test fails and asks for the known issue to be removed.
+    /// the test fails and asks for the known issue to be removed. The test carries on after it even when
+    /// `continueAfterFailure` is false, so the checks after it still run.
     func knownIssue(_ reason: String, _ assertion: () -> Void) {
         let options = XCTExpectedFailure.Options()
         options.isStrict = true
+        let carryOn = continueAfterFailure
+        continueAfterFailure = true
+        defer { continueAfterFailure = carryOn }
         XCTExpectFailure("Known issue: \(reason). If this now passes, remove the knownIssue wrapper.", options: options, failingBlock: assertion)
     }
 }

@@ -60,10 +60,12 @@ final class ScreenFlowTests: XCTestCase {
         let relaunchValue = ScreenTest.nazhigai(relaunched)
         saveScreenshot("5 Dashboard after restarting with Auckland")
         print("LOCATION-FLOW before \(beforeValue), after choosing Auckland \(afterValue), after restart \(relaunchValue)")
-        XCTAssertNotEqual(relaunchValue, beforeValue, "Even after a restart the dashboard shows Chennai's \(relaunchValue)")
+        XCTAssertTrue(ScreenTest.differentPlace(relaunchValue, beforeValue),
+                      "Even after a restart the dashboard shows \(relaunchValue), close to Chennai's \(beforeValue)")
 
         knownIssue("the dashboard keeps the old place until the app is restarted") {
-            XCTAssertNotEqual(afterValue, beforeValue, "The dashboard still shows \(afterValue) after choosing Auckland")
+            XCTAssertTrue(ScreenTest.differentPlace(afterValue, beforeValue),
+                          "The dashboard shows \(afterValue) after choosing Auckland, close to Chennai's \(beforeValue)")
         }
     }
 
@@ -134,6 +136,8 @@ final class ScreenFlowTests: XCTestCase {
         let add = bar.buttons["Add"].exists ? bar.buttons["Add"] : bar.buttons.element(boundBy: bar.buttons.count - 1)
         add.tap()
         let save = app.buttons["Save"]
+        // A tap can be lost while the Alarms sheet is still sliding up, so tap Add once more if needed.
+        if !save.waitForExistence(timeout: 3) && add.exists { add.tap() }
         ScreenTest.require(save, in: app, "The new alarm sheet has no Save button")
         let label = app.textFields["Alarm Label"]
         if label.exists {

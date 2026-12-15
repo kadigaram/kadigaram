@@ -7,8 +7,9 @@ import KadigaramCore
 /// Launch arguments:
 /// - `-UITestMode`: turns the hooks on.
 /// - `-UITestReset`: clears the app's saved settings and alarms before it starts.
-/// - `-UITestFixedDate 2027-01-15T09:00:00+05:30`: the dashboard shows this moment instead of the real time,
-///   so screenshots and values are the same on every run.
+/// - `-UITestFixedDate 2027-01-15T09:00:00+05:30`: the dashboard starts at this moment instead of the real
+///   time and runs on from there, so screenshots and values are nearly the same on every run, and screens
+///   still redraw each second as they do for real.
 /// - Location search returns a fixed list (Chennai, Auckland, Tromsø) without the network.
 ///
 /// Settings such as the language can also be passed as `-user_locale ta`; UserDefaults reads launch
@@ -22,15 +23,19 @@ enum UITestHooks {
 
     /// Call once at launch, before anything reads the saved settings.
     static func prepare() {
+        _ = now  // starts the clock at launch
         guard isActive, ProcessInfo.processInfo.arguments.contains("-UITestReset"),
               let bundleID = Bundle.main.bundleIdentifier else { return }
         UserDefaults.standard.removePersistentDomain(forName: bundleID)
     }
 
-    /// The moment the dashboard should show.
+    /// The moment the dashboard should show: the fixed date plus the time since launch.
     static var now: Date {
-        fixedDate ?? Date()
+        guard let fixedDate else { return Date() }
+        return fixedDate.addingTimeInterval(Date().timeIntervalSince(launchTime))
     }
+
+    private static let launchTime = Date()
 
     static let fixedDate: Date? = {
         guard isActive else { return nil }
