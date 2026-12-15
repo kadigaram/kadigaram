@@ -186,10 +186,17 @@ final class ScreenFlowTests: XCTestCase {
         link.tap()
         let safari = XCUIApplication(bundleIdentifier: "com.apple.mobilesafari")
         XCTAssertTrue(safari.wait(for: .runningForeground, timeout: 15), "Tapping Privacy Policy didn't open Safari")
-        // Safari can take a while on a cold simulator, and shows the address in a text field or a button.
-        let address = safari.descendants(matching: .any)
-            .matching(NSPredicate(format: "value CONTAINS 'github.com' OR label CONTAINS 'github.com'")).firstMatch
-        let found = address.waitForExistence(timeout: 30)
+        // Safari can take a minute on a cold simulator: it shows its start page first, then the address
+        // in its tab bar as text, or in a text field or button. Searching every element in Safari takes
+        // about 15 seconds each time, so look at those three kinds instead, for up to 90 seconds.
+        let hasAddress = NSPredicate(format: "value CONTAINS 'github.com' OR label CONTAINS 'github.com'")
+        let places = [safari.staticTexts, safari.textFields, safari.buttons]
+        let deadline = Date().addingTimeInterval(90)
+        var found = false
+        while !found && Date() < deadline {
+            found = places.contains { $0.matching(hasAddress).firstMatch.exists }
+            if !found { Thread.sleep(forTimeInterval: 2) }
+        }
         saveScreenshot("2 Privacy policy in Safari")
         if !found { ScreenTest.dump(safari, because: "Safari doesn't show the github.com address") }
         XCTAssertTrue(found, "Safari doesn't show the github.com address")
