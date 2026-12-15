@@ -68,13 +68,40 @@ enum ScreenTest {
                 let submenu = button(app, startingWith: "Language")
                 if submenu.exists { submenu.tap() } else { openMenu(app, item: "Language") }
             }
-            if choice.waitForExistence(timeout: 4) {
-                choice.tap()
-                return
+            // On a slow runner the submenu can still be opening or closing when the choice first shows,
+            // and a plain tap() then fails the test. Wait until the choice can be tapped, tap its
+            // middle, and count it as chosen once the menu has closed.
+            if waitUntilHittable(choice, timeout: 6) {
+                choice.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+                if waitUntilGone(choice, timeout: 4) { return }
+                print("MENU \(name) still shown after tapping it on attempt \(attempt)")
+            } else {
+                print("MENU \(name) not tappable on attempt \(attempt)")
             }
-            print("MENU \(name) not shown on attempt \(attempt)")
         }
-        require(choice, in: app, timeout: 1, "The language menu has no \(name)")
+        dump(app, because: "Couldn't choose \(name) from the language menu")
+        XCTFail("Couldn't choose \(name) from the language menu")
+    }
+
+    /// True once `element` exists, can be tapped and has a real frame, within `timeout` seconds.
+    @MainActor
+    static func waitUntilHittable(_ element: XCUIElement, timeout: TimeInterval) -> Bool {
+        let deadline = Date().addingTimeInterval(timeout)
+        repeat {
+            if element.exists && element.isHittable && element.frame.minX.isFinite && !element.frame.isEmpty {
+                return true
+            }
+            Thread.sleep(forTimeInterval: 0.5)
+        } while Date() < deadline
+        return false
+    }
+
+    /// True once `element` no longer exists, within `timeout` seconds.
+    @MainActor
+    static func waitUntilGone(_ element: XCUIElement, timeout: TimeInterval) -> Bool {
+        let deadline = Date().addingTimeInterval(timeout)
+        while element.exists && Date() < deadline { Thread.sleep(forTimeInterval: 0.5) }
+        return !element.exists
     }
 
     /// Waits for `element`, and if it never shows, prints the screen's element tree to the test log
