@@ -5,9 +5,10 @@ name: Nightly security scan
 # secrets committed anywhere in the git history.
 #
 # Every scanner uploads SARIF, so findings show in the Security tab under
-# Code scanning, and each job writes a table to the run summary. A job fails
-# when its scanner reports anything at warning or error level, so a finding
-# shows as a red run (and GitHub emails whoever last changed the schedule).
+# Code scanning. Each job then lists its open alerts in the run summary and
+# fails if there are any, so a finding shows as a red run (and GitHub emails
+# whoever last changed the schedule). Dismissing an alert in the Security tab,
+# for example as a false positive, stops it failing the next run.
 
 on:
   schedule:
@@ -19,7 +20,7 @@ on:
     # scan is tested on its own branch before it is merged.
     paths:
       - .github/workflows/security-scan.yml
-      - .github/scripts/sarif_summary.py
+      - .github/scripts/scan_gate.py
 
 permissions:
   contents: read
@@ -117,9 +118,11 @@ jobs:
           sarif_file: ${{ runner.temp }}/osv.sarif
           category: osv-scanner
 
-      - name: Fail on vulnerable dependencies
+      - name: Fail on open dependency alerts
         if: ${{ !cancelled() }}
-        run: python3 .github/scripts/sarif_summary.py "Dependency CVEs (OSV-Scanner)" "$RUNNER_TEMP/osv.sarif"
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python3 .github/scripts/scan_gate.py "Dependency CVEs (OSV-Scanner)" osv-scanner "$RUNNER_TEMP/osv.sarif"
 
   secrets:
     name: Secrets in git history (gitleaks)
@@ -163,9 +166,11 @@ jobs:
           sarif_file: ${{ runner.temp }}/gitleaks.sarif
           category: gitleaks
 
-      - name: Fail on leaked secrets
+      - name: Fail on open secret alerts
         if: ${{ !cancelled() }}
-        run: python3 .github/scripts/sarif_summary.py "Secrets in git history (gitleaks)" "$RUNNER_TEMP/gitleaks.sarif"
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python3 .github/scripts/scan_gate.py "Secrets in git history (gitleaks)" gitleaks "$RUNNER_TEMP/gitleaks.sarif"
 
   codeql:
     name: Code analysis (CodeQL, ${{ matrix.language }})
@@ -223,6 +228,8 @@ jobs:
           category: /language:${{ matrix.language }}
           output: ${{ runner.temp }}/codeql-results
 
-      - name: Fail on code findings
+      - name: Fail on open code alerts
         if: ${{ !cancelled() }}
-        run: python3 .github/scripts/sarif_summary.py "Code analysis (CodeQL, ${{ matrix.language }})" "$RUNNER_TEMP/codeql-results/${{ matrix.language }}.sarif"
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python3 .github/scripts/scan_gate.py "Code analysis (CodeQL, ${{ matrix.language }})" "/language:${{ matrix.language }}" "$RUNNER_TEMP/codeql-results/${{ matrix.language }}.sarif"
