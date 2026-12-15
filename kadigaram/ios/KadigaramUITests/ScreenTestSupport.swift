@@ -58,6 +58,25 @@ enum ScreenTest {
         entry.tap()
     }
 
+    /// Picks a language from the menu's Language submenu. Taps on a menu can be lost while it animates,
+    /// so this opens the menu and the submenu again, up to three times, until the language shows.
+    @MainActor
+    static func chooseLanguage(_ app: XCUIApplication, _ name: String) {
+        let choice = app.buttons[name]
+        for attempt in 1...3 {
+            if !choice.exists {
+                let submenu = button(app, startingWith: "Language")
+                if submenu.exists { submenu.tap() } else { openMenu(app, item: "Language") }
+            }
+            if choice.waitForExistence(timeout: 4) {
+                choice.tap()
+                return
+            }
+            print("MENU \(name) not shown on attempt \(attempt)")
+        }
+        require(choice, in: app, timeout: 1, "The language menu has no \(name)")
+    }
+
     /// Waits for `element`, and if it never shows, prints the screen's element tree to the test log
     /// so the failure can be understood from the CI log alone, then fails the test.
     @MainActor

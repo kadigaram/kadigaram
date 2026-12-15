@@ -85,10 +85,7 @@ final class ScreenFlowTests: XCTestCase {
         ]
         var seen: [(menu: String, expected: String, dialLabel: String, keys: [String])] = []
         for language in languages {
-            ScreenTest.openMenu(app, item: "Language")
-            let choice = app.buttons[language.menu]
-            ScreenTest.require(choice, in: app, "The language menu has no \(language.menu)")
-            choice.tap()
+            ScreenTest.chooseLanguage(app, language.menu)
             sleep(2)
             saveScreenshot(language.shot)
             let dialLabel = app.staticTexts["nazhigaiLabel"].label
@@ -185,11 +182,13 @@ final class ScreenFlowTests: XCTestCase {
         link.tap()
         let safari = XCUIApplication(bundleIdentifier: "com.apple.mobilesafari")
         XCTAssertTrue(safari.wait(for: .runningForeground, timeout: 15), "Tapping Privacy Policy didn't open Safari")
-        let address = safari.textFields.matching(NSPredicate(format: "value CONTAINS 'github.com'")).firstMatch
-        let addressButton = safari.buttons.matching(NSPredicate(format: "value CONTAINS 'github.com' OR label CONTAINS 'github.com'")).firstMatch
-        _ = address.waitForExistence(timeout: 5) || addressButton.waitForExistence(timeout: 5)
+        // Safari can take a while on a cold simulator, and shows the address in a text field or a button.
+        let address = safari.descendants(matching: .any)
+            .matching(NSPredicate(format: "value CONTAINS 'github.com' OR label CONTAINS 'github.com'")).firstMatch
+        let found = address.waitForExistence(timeout: 30)
         saveScreenshot("2 Privacy policy in Safari")
-        XCTAssertTrue(address.exists || addressButton.exists, "Safari doesn't show the github.com address")
+        if !found { ScreenTest.dump(safari, because: "Safari doesn't show the github.com address") }
+        XCTAssertTrue(found, "Safari doesn't show the github.com address")
         app.activate()
     }
 }
