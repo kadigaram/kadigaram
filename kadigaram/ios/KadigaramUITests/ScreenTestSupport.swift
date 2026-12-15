@@ -46,7 +46,14 @@ enum ScreenTest {
         require(menu, in: app, timeout: 10, "The menu button isn't on the dashboard")
         menu.tap()
         let exact = app.buttons[item]
-        let entry = exact.waitForExistence(timeout: 3) ? exact : button(app, startingWith: item)
+        var entry = exact.waitForExistence(timeout: 3) ? exact : button(app, startingWith: item)
+        if !entry.waitForExistence(timeout: 2) {
+            // A tap can be lost while the previous menu is still closing, so open the menu once more.
+            print("MENU \(item) didn't show after the first tap, tapping the menu again")
+            sleep(1)
+            menu.tap()
+            entry = exact.waitForExistence(timeout: 3) ? exact : button(app, startingWith: item)
+        }
         require(entry, in: app, "The menu has no \(item)")
         entry.tap()
     }
@@ -80,6 +87,13 @@ enum ScreenTest {
         let value = app.staticTexts["nazhigaiValue"]
         XCTAssertTrue(value.waitForExistence(timeout: 10), "The dial shows no Nazhigai value")
         return value.label
+    }
+
+    /// The date line under the Gregorian date, such as "Parabhava • Thai 1 • Sapthami".
+    @MainActor
+    static func dateLine(_ app: XCUIApplication) -> String {
+        let line = app.staticTexts["vedicDateLine"]
+        return line.exists ? line.label : "(no date line)"
     }
 
     /// Every piece of text on screen that looks like an untranslated key, such as month_thai.
