@@ -1,0 +1,497 @@
+name: Release
+
+# Makes a release of the iOS app.
+#
+#   * Push a tag such as v1.0.0 (or v1.1.0-rc.1 for a pre-release) on a commit
+#     that is on master, or run this workflow from the Actions tab.
+#   * The tag must match the app's version (MARKETING_VERSION in Xcode).
+#   * The build number is set at build time from the number of commits on the
+#     tagged commit, so it always goes up and nothing is committed back.
+#   * The app is built and tested, then a GitHub Release is made with notes
+#     listing the pull requests merged since the previous tag.
+#   * When the App Store Connect API key secrets exist, the app is also
+#     archived and uploaded to TestFlight before the release is made. Until
+#     then that job is skipped. See "Secrets" below.
+#
+# A pull request that changes this file runs everything as a dry run: no tag,
+# no release and no upload.
+#
+# Secrets (Settings > Secrets and variables > Actions):
+#   APP_STORE_CONNECT_KEY_ID       Key ID of an App Store Connect API key
+#   APP_STORE_CONNECT_ISSUER_ID    Issuer ID shown on the same page
+#   APP_STORE_CONNECT_KEY_P8       Full text of the AuthKey_XXXX.p8 file
+# Optional variable:
+#   APPLE_TEAM_ID                  Overrides the team set in the Xcode project
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Tag to release, for example v1.0.0. If it doesn't exist yet, it is made on the newest master commit."
+        required: true
+        type: string
+      dry_run:
+        description: "Dry run: build and test, preview the notes, make no tag, release or upload"
+        required: true
+        type: boolean
+        default: true
+      build_number:
+        description: "Build number to use instead of the commit count (leave empty normally)"
+        required: false
+        type: string
+  pull_request:
+    paths:
+      - ".github/workflows/release.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    name: Check the tag and version
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      tag: ${{ steps.check.outputs.tag }}
+      version: ${{ steps.check.outputs.version }}
+      sha: ${{ steps.check.outputs.sha }}
+      tag_exists: ${{ steps.check.outputs.tag_exists }}
+      prerelease: ${{ steps.check.outputs.prerelease }}
+      build_number: ${{ steps.check.outputs.build_number }}
+      dry_run: ${{ steps.check.outputs.dry_run }}
+      upload: ${{ steps.check.outputs.upload }}
+    steps:
+      - name: Check out
+        uses: actions/checkout@v4
+        with:
+          # Full history and tags, for the commit count and the master check.
+          fetch-depth: 0
+
+      - name: Check the tag, version and build number
+        id: check
+        env:
+          EVENT: ${{ github.event_name }}
+          INPUT_TAG: ${{ inputs.tag }}
+          INPUT_DRY_RUN: ${{ inputs.dry_run }}
+          INPUT_BUILD_NUMBER: ${{ inputs.build_number }}
+          ASC_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.APP_STORE_CONNECT_KEY_P8 }}
+        run: |
+          set -euo pipefail
+          fail() { echo "::error::$1"; exit 1; }
+
+          # The app's version: MARKETING_VERSION of the app and widget targets
+          # (test targets are left out). They must all be the same.
+          VERSIONS=$(python3 - <<'PY'
+          import re
+          text = open("kadigaram/ios/kadigaram.xcodeproj/project.pbxproj").read()
+          found = set()
+          for block in re.findall(r"buildSettings = \{(.*?)\n\t\t\t\};", text, re.S):
+              bundle = re.search(r"PRODUCT_BUNDLE_IDENTIFIER = ([^;]+);", block)
+              version = re.search(r"MARKETING_VERSION = ([^;]+);", block)
+              if bundle and version and not bundle.group(1).strip('"').endswith("Tests"):
+                  found.add(version.group(1).strip('"'))
+          print(" ".join(sorted(found)))
+          PY
+          )
+          [ -n "$VERSIONS" ] || fail "Couldn't find MARKETING_VERSION in the Xcode project."
+          [ "$(wc -w <<<"$VERSIONS")" -eq 1 ] || fail "The app and widget have different versions ($VERSIONS). Set the same MARKETING_VERSION on both."
+          APP_VERSION="$VERSIONS"
+          # 1.0 counts as 1.0.0.
+          IFS=. read -r MAJ MIN PAT EXTRA <<<"$APP_VERSION"
+          [ -z "${EXTRA:-}" ] || fail "MARKETING_VERSION $APP_VERSION has more than three parts."
+          APP_VERSION3="${MAJ}.${MIN:-0}.${PAT:-0}"
+          echo "App version in Xcode: $APP_VERSION ($APP_VERSION3)"
+
+          case "$EVENT" in
+            push)
+              TAG="$GITHUB_REF_NAME"; DRY_RUN=false ;;
+            workflow_dispatch)
+              TAG="$INPUT_TAG"; DRY_RUN="$INPUT_DRY_RUN" ;;
+            pull_request)
+              TAG="v$APP_VERSION3"; DRY_RUN=true ;;
+            *)
+              fail "Unexpected event $EVENT" ;;
+          esac
+
+          [[ "$TAG" =~ ^v([0-9]+)\.([0-9]+)\.([0-9]+)(-[0-9A-Za-z.-]+)?$ ]] \
+            || fail "Tag '$TAG' isn't a version tag. Use vMAJOR.MINOR.PATCH, for example v1.0.0 or v1.1.0-rc.1."
+          VERSION="${TAG#v}"
+          CORE="${BASH_REMATCH[1]}.${BASH_REMATCH[2]}.${BASH_REMATCH[3]}"
+          if [ -n "${BASH_REMATCH[4]}" ]; then PRERELEASE=true; else PRERELEASE=false; fi
+          [ "$CORE" = "$APP_VERSION3" ] \
+            || fail "Tag $TAG doesn't match the app version $APP_VERSION. Change MARKETING_VERSION in Xcode (app and widget) or use tag v$APP_VERSION3."
+
+          # Which commit to release.
+          git fetch --quiet origin master
+          if git rev-parse -q --verify "refs/tags/$TAG" >/dev/null; then
+            TAG_EXISTS=true
+            SHA=$(git rev-parse "$TAG^{commit}")
+          else
+            TAG_EXISTS=false
+            if [ "$EVENT" = workflow_dispatch ] && [ "$DRY_RUN" != true ]; then
+              SHA=$(git rev-parse origin/master)
+            else
+              SHA="$GITHUB_SHA"
+            fi
+          fi
+          # The checkout is at the triggering ref, so test what will be released.
+          if [ "$(git rev-parse HEAD)" != "$SHA" ]; then
+            if [ "$EVENT" = workflow_dispatch ] && [ "$DRY_RUN" != true ]; then
+              fail "Run this workflow from the commit being released: tag $TAG is on ${SHA:0:7}, but the run is on $(git rev-parse --short HEAD). Pick master (or the tag) in 'Use workflow from'."
+            fi
+          fi
+          if [ "$DRY_RUN" != true ]; then
+            git merge-base --is-ancestor "$SHA" origin/master \
+              || fail "Commit ${SHA:0:7} for $TAG isn't on master. Releases are made only from master."
+          fi
+
+          if [ -n "$INPUT_BUILD_NUMBER" ]; then
+            [[ "$INPUT_BUILD_NUMBER" =~ ^[0-9]+$ ]] || fail "Build number must be a whole number."
+            BUILD_NUMBER="$INPUT_BUILD_NUMBER"
+          else
+            BUILD_NUMBER=$(git rev-list --count "$SHA")
+          fi
+
+          if [ -n "$ASC_KEY_ID" ] && [ -n "$ASC_ISSUER_ID" ] && [ -n "$ASC_KEY_P8" ]; then
+            HAS_KEY=true
+          else
+            HAS_KEY=false
+          fi
+          if [ "$HAS_KEY" = true ] && [ "$DRY_RUN" != true ]; then UPLOAD=true; else UPLOAD=false; fi
+
+          {
+            echo "tag=$TAG"
+            echo "version=$VERSION"
+            echo "sha=$SHA"
+            echo "tag_exists=$TAG_EXISTS"
+            echo "prerelease=$PRERELEASE"
+            echo "build_number=$BUILD_NUMBER"
+            echo "dry_run=$DRY_RUN"
+            echo "upload=$UPLOAD"
+          } >> "$GITHUB_OUTPUT"
+
+          {
+            echo "### Release check"
+            echo ""
+            echo "| | |"
+            echo "|---|---|"
+            echo "| Tag | \`$TAG\`$([ "$TAG_EXISTS" = true ] || echo ' (not made yet)') |"
+            echo "| Commit | \`${SHA:0:7}\` |"
+            echo "| App version | $VERSION |"
+            echo "| Build number | $BUILD_NUMBER |"
+            echo "| Pre-release | $PRERELEASE |"
+            echo "| Dry run | $DRY_RUN |"
+            echo "| App Store Connect key | $([ "$HAS_KEY" = true ] && echo 'set' || echo 'not set, so TestFlight upload is skipped') |"
+          } >> "$GITHUB_STEP_SUMMARY"
+          echo "Releasing $TAG (version $VERSION, build $BUILD_NUMBER) from ${SHA:0:7}; dry run: $DRY_RUN; upload: $UPLOAD"
+
+  build-and-test:
+    name: Build and test
+    needs: verify
+    runs-on: macos-26
+    timeout-minutes: 75
+    defaults:
+      run:
+        working-directory: kadigaram/ios
+    env:
+      BUILD_NUMBER: ${{ needs.verify.outputs.build_number }}
+      VERSION: ${{ needs.verify.outputs.version }}
+    steps:
+      - name: Check out
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.verify.outputs.sha }}
+
+      - name: Show Xcode and SDKs
+        run: |
+          xcodebuild -version
+          xcodebuild -showsdks
+
+      - name: Pick an iPhone simulator
+        id: sim
+        run: |
+          SIM_ID=$(xcrun simctl list devices available -j | python3 -c '
+          import json, sys
+          data = json.load(sys.stdin)["devices"]
+          ios = sorted((k for k in data if "SimRuntime.iOS-" in k), reverse=True)
+          for runtime in ios:
+              for d in data[runtime]:
+                  if d["name"].startswith("iPhone"):
+                      print(d["udid"]); sys.exit(0)
+          sys.exit("No available iPhone simulator found")
+          ')
+          echo "Using simulator $SIM_ID"
+          echo "id=$SIM_ID" >> "$GITHUB_OUTPUT"
+          xcrun simctl boot "$SIM_ID" || true
+
+      - name: Test SixPartsLib
+        working-directory: kadigaram/ios/SixPartsLib
+        run: |
+          set -o pipefail
+          SCHEME=SixPartsLib
+          if xcodebuild -list | grep -qx "        SixPartsLib-Package"; then SCHEME=SixPartsLib-Package; fi
+          xcodebuild test \
+            -scheme "$SCHEME" \
+            -destination "id=${{ steps.sim.outputs.id }}" \
+            -derivedDataPath "$RUNNER_TEMP/dd-sixparts" \
+            CODE_SIGNING_ALLOWED=NO
+
+      - name: Test KadigaramCore
+        working-directory: kadigaram/ios/KadigaramCore
+        run: |
+          set -o pipefail
+          SCHEME=KadigaramCore
+          if xcodebuild -list | grep -qx "        KadigaramCore-Package"; then SCHEME=KadigaramCore-Package; fi
+          xcodebuild test \
+            -scheme "$SCHEME" \
+            -destination "id=${{ steps.sim.outputs.id }}" \
+            -derivedDataPath "$RUNNER_TEMP/dd-core" \
+            CODE_SIGNING_ALLOWED=NO
+
+      - name: Build the app's unit and UI tests
+        run: |
+          set -o pipefail
+          xcodebuild build-for-testing \
+            -project kadigaram.xcodeproj \
+            -scheme kadigaram \
+            -destination "id=${{ steps.sim.outputs.id }}" \
+            -derivedDataPath "$RUNNER_TEMP/dd-app" \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY=""
+
+      - name: Run the app's unit tests
+        run: |
+          set -o pipefail
+          xcodebuild test-without-building \
+            -project kadigaram.xcodeproj \
+            -scheme kadigaram \
+            -destination "id=${{ steps.sim.outputs.id }}" \
+            -derivedDataPath "$RUNNER_TEMP/dd-app" \
+            -only-testing:KadigaramTests
+
+      - name: Run the app's UI tests
+        run: |
+          set -o pipefail
+          xcodebuild test-without-building \
+            -project kadigaram.xcodeproj \
+            -scheme kadigaram \
+            -destination "id=${{ steps.sim.outputs.id }}" \
+            -derivedDataPath "$RUNNER_TEMP/dd-app" \
+            -only-testing:KadigaramUITests
+
+      - name: Build the Release configuration with the version and build number
+        run: |
+          set -o pipefail
+          xcodebuild build \
+            -project kadigaram.xcodeproj \
+            -scheme kadigaram \
+            -configuration Release \
+            -destination "generic/platform=iOS Simulator" \
+            -derivedDataPath "$RUNNER_TEMP/dd-release" \
+            CURRENT_PROJECT_VERSION="$BUILD_NUMBER" \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY=""
+
+      - name: Check the version and build number in the app and widget
+        run: |
+          set -euo pipefail
+          APP="$RUNNER_TEMP/dd-release/Build/Products/Release-iphonesimulator/kadigaram.app"
+          WIDGET="$APP/PlugIns/KadigaramWidgetExtension.appex"
+          for b in "$APP" "$WIDGET"; do
+            SHORT=$(plutil -extract CFBundleShortVersionString raw "$b/Info.plist")
+            BUILD=$(plutil -extract CFBundleVersion raw "$b/Info.plist")
+            echo "$(basename "$b"): version $SHORT, build $BUILD"
+            [ "$BUILD" = "$BUILD_NUMBER" ] || { echo "::error::$(basename "$b") has build $BUILD, expected $BUILD_NUMBER"; exit 1; }
+            # 1.0 in Xcode and 1.0.0 in the tag are the same version.
+            python3 -c 'import sys; p=lambda v:(v.split(".")+["0","0"])[:3]; sys.exit(p(sys.argv[1])!=p(sys.argv[2].split("-")[0]))' "$SHORT" "$VERSION" \
+              || { echo "::error::$(basename "$b") has version $SHORT, expected $VERSION"; exit 1; }
+          done
+
+  testflight:
+    name: Archive and upload to TestFlight
+    needs: [verify, build-and-test]
+    # Skipped on dry runs and until the App Store Connect key secrets exist.
+    if: needs.verify.outputs.upload == 'true'
+    runs-on: macos-26
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: kadigaram/ios
+    env:
+      BUILD_NUMBER: ${{ needs.verify.outputs.build_number }}
+      TEAM_ID: ${{ vars.APPLE_TEAM_ID }}
+      ASC_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+      ASC_KEY_P8: ${{ secrets.APP_STORE_CONNECT_KEY_P8 }}
+    steps:
+      - name: Check out
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.verify.outputs.sha }}
+
+      - name: Save the App Store Connect key
+        run: |
+          set -euo pipefail
+          KEY_DIR="$RUNNER_TEMP/asc"
+          mkdir -p "$KEY_DIR"
+          umask 077
+          printf '%s\n' "$ASC_KEY_P8" > "$KEY_DIR/AuthKey_$ASC_KEY_ID.p8"
+          echo "ASC_KEY_PATH=$KEY_DIR/AuthKey_$ASC_KEY_ID.p8" >> "$GITHUB_ENV"
+
+      # Signing uses Xcode's automatic signing with the API key, so no
+      # certificates or profiles are stored in the repository. The key needs
+      # the Admin role so Xcode can use cloud-managed signing certificates.
+      - name: Archive
+        run: |
+          set -o pipefail
+          TEAM_ARG=()
+          if [ -n "$TEAM_ID" ]; then TEAM_ARG=(DEVELOPMENT_TEAM="$TEAM_ID"); fi
+          xcodebuild archive \
+            -project kadigaram.xcodeproj \
+            -scheme kadigaram \
+            -configuration Release \
+            -destination "generic/platform=iOS" \
+            -archivePath "$RUNNER_TEMP/kadigaram.xcarchive" \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$ASC_KEY_PATH" \
+            -authenticationKeyID "$ASC_KEY_ID" \
+            -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
+            CURRENT_PROJECT_VERSION="$BUILD_NUMBER" \
+            CODE_SIGN_STYLE=Automatic \
+            "${TEAM_ARG[@]}"
+
+      - name: Upload to App Store Connect
+        run: |
+          set -o pipefail
+          OPTS="$RUNNER_TEMP/ExportOptions.plist"
+          cat > "$OPTS" <<'PLIST'
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+            <key>method</key><string>app-store-connect</string>
+            <key>destination</key><string>upload</string>
+            <key>signingStyle</key><string>automatic</string>
+            <key>uploadSymbols</key><true/>
+            <key>manageAppVersionAndBuildNumber</key><false/>
+          </dict>
+          </plist>
+          PLIST
+          if [ -n "$TEAM_ID" ]; then plutil -insert teamID -string "$TEAM_ID" "$OPTS"; fi
+          plutil -lint "$OPTS"
+          xcodebuild -exportArchive \
+            -archivePath "$RUNNER_TEMP/kadigaram.xcarchive" \
+            -exportOptionsPlist "$OPTS" \
+            -exportPath "$RUNNER_TEMP/export" \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$ASC_KEY_PATH" \
+            -authenticationKeyID "$ASC_KEY_ID" \
+            -authenticationKeyIssuerID "$ASC_ISSUER_ID"
+          echo "Uploaded build $BUILD_NUMBER. It shows in TestFlight once App Store Connect has processed it." >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Keep the debug symbols
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: dSYMs-${{ needs.verify.outputs.tag }}-${{ needs.verify.outputs.build_number }}
+          path: ${{ runner.temp }}/kadigaram.xcarchive/dSYMs
+          if-no-files-found: ignore
+          retention-days: 90
+
+      - name: Remove the key
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/asc"
+
+  release:
+    name: Make the GitHub Release
+    needs: [verify, build-and-test, testflight]
+    # Runs after a successful upload, or when the upload was skipped.
+    if: >-
+      always() &&
+      needs.verify.result == 'success' &&
+      needs.build-and-test.result == 'success' &&
+      (needs.testflight.result == 'success' || needs.testflight.result == 'skipped')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ needs.verify.outputs.tag }}
+      VERSION: ${{ needs.verify.outputs.version }}
+      SHA: ${{ needs.verify.outputs.sha }}
+      TAG_EXISTS: ${{ needs.verify.outputs.tag_exists }}
+      PRERELEASE: ${{ needs.verify.outputs.prerelease }}
+      BUILD_NUMBER: ${{ needs.verify.outputs.build_number }}
+      DRY_RUN: ${{ needs.verify.outputs.dry_run }}
+      UPLOADED: ${{ needs.testflight.result == 'success' }}
+    steps:
+      - name: Check out
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Write the release header
+        run: |
+          {
+            echo "App version $VERSION, build $BUILD_NUMBER."
+            if [ "$UPLOADED" = true ]; then
+              echo ""
+              echo "This build was uploaded to TestFlight."
+            fi
+          } > "$RUNNER_TEMP/header.md"
+
+      - name: Preview the release notes (dry run)
+        if: needs.verify.outputs.dry_run == 'true'
+        run: |
+          set -uo pipefail
+          PREV=$(git describe --tags --abbrev=0 --match 'v[0-9]*' "$SHA^" 2>/dev/null || true)
+          ARGS=(-f tag_name="$TAG" -f target_commitish="$SHA")
+          if [ -n "$PREV" ]; then ARGS+=(-f previous_tag_name="$PREV"); fi
+          if ! NOTES=$(gh api "repos/$GITHUB_REPOSITORY/releases/generate-notes" "${ARGS[@]}" --jq .body); then
+            # For example on a pull request from a fork, where the token can't
+            # ask GitHub for notes. List the commits instead.
+            RANGE="$SHA"; [ -n "$PREV" ] && RANGE="$PREV..$SHA"
+            NOTES="## Commits"$'\n\n'"$(git log --no-merges --format='* %s' "$RANGE")"
+          fi
+          {
+            echo "### Release notes preview for $TAG"
+            echo ""
+            echo "Dry run: no tag, release or upload was made."
+            echo ""
+            cat "$RUNNER_TEMP/header.md"
+            echo ""
+            echo "$NOTES"
+          } >> "$GITHUB_STEP_SUMMARY"
+          echo "$NOTES"
+
+      - name: Make the release
+        if: needs.verify.outputs.dry_run != 'true'
+        run: |
+          set -euo pipefail
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "::notice::Release $TAG already exists, so it was left as it is."
+            exit 0
+          fi
+          ARGS=(--repo "$GITHUB_REPOSITORY" --title "Kadigaram $VERSION" --notes-file "$RUNNER_TEMP/header.md" --generate-notes)
+          if [ "$TAG_EXISTS" = true ]; then
+            ARGS+=(--verify-tag)
+          else
+            # Made from the Actions tab with a new tag: GitHub tags this commit.
+            ARGS+=(--target "$SHA")
+          fi
+          if [ "$PRERELEASE" = true ]; then ARGS+=(--prerelease); fi
+          gh release create "$TAG" "${ARGS[@]}"
+          URL=$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json url --jq .url)
+          echo "Made release [$TAG]($URL)." >> "$GITHUB_STEP_SUMMARY"
