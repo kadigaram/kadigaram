@@ -154,14 +154,14 @@ enum ScreenTest {
         return line.exists ? line.label : "(no date line)"
     }
 
-    /// Every piece of text on screen that looks like an untranslated key, such as month_thai.
-    @MainActor
     /// True when some text on the screen contains `words`.
     @MainActor
     static func shows(_ app: XCUIApplication, _ words: String) -> Bool {
         app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", words)).firstMatch.exists
     }
 
+    /// Every piece of text on screen that looks like an untranslated key, such as month_thai.
+    @MainActor
     static func rawKeys(_ app: XCUIApplication) -> [String] {
         let key = try! NSRegularExpression(pattern: "\\b[a-z]+_[a-z_]+\\b")
         return app.staticTexts.allElementsBoundByIndex.compactMap { element -> String? in
