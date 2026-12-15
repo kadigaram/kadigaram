@@ -1,0 +1,228 @@
+name: Nightly security scan
+
+# Looks for known vulnerabilities (CVEs) in the Swift packages the app depends
+# on, security problems in the app's own Swift code and in these workflows, and
+# secrets committed anywhere in the git history.
+#
+# Every scanner uploads SARIF, so findings show in the Security tab under
+# Code scanning, and each job writes a table to the run summary. A job fails
+# when its scanner reports anything at warning or error level, so a finding
+# shows as a red run (and GitHub emails whoever last changed the schedule).
+
+on:
+  schedule:
+    # Every night at 07:23 UTC (2:23 AM in Toronto in winter).
+    - cron: "23 7 * * *"
+  workflow_dispatch:
+  push:
+    # Also run when this workflow or its helper changes, so a change to the
+    # scan is tested on its own branch before it is merged.
+    paths:
+      - .github/workflows/security-scan.yml
+      - .github/scripts/sarif_summary.py
+
+permissions:
+  contents: read
+
+concurrency:
+  group: security-scan-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  # Scanner versions. Both are installed with `go install`, which checks each
+  # module against the Go checksum database.
+  OSV_SCANNER_VERSION: v2.7.1
+  GITLEAKS_VERSION: v8.30.1
+
+jobs:
+  dependencies:
+    name: Dependency CVEs (OSV-Scanner)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - name: Check out
+        uses: actions/checkout@v5
+
+      - name: Set up Go
+        uses: actions/setup-go@v6
+        with:
+          go-version: stable
+          cache: false
+
+      - name: Install OSV-Scanner
+        run: go install "github.com/google/osv-scanner/v2/cmd/osv-scanner@${OSV_SCANNER_VERSION}"
+
+      # OSV-Scanner reads the Package.resolved files that SwiftPM and Xcode
+      # write, and checks each pinned package against osv.dev, which includes
+      # the GitHub Advisory Database for Swift packages.
+      - name: Scan Package.resolved files
+        id: scan
+        run: |
+          scan() {
+            set +e
+            osv-scanner scan source --recursive "$@" .
+            rc=$?
+            set -e
+            # 0: nothing found, 1: vulnerabilities found. Anything else means
+            # the scan itself failed.
+            if [ "$rc" -ne 0 ] && [ "$rc" -ne 1 ]; then
+              echo "::error::OSV-Scanner stopped with exit code $rc"
+              exit "$rc"
+            fi
+          }
+          scan --format table
+          scan --format json --all-packages --output-file "$RUNNER_TEMP/osv.json"
+          scan --format sarif --output-file "$RUNNER_TEMP/osv.sarif"
+
+      # A scanner that silently skips a lockfile would report "no findings",
+      # so check that every Package.resolved in the repo was read.
+      - name: Check every Package.resolved was scanned
+        if: ${{ steps.scan.outcome == 'success' }}
+        run: |
+          git ls-files '*Package.resolved' > "$RUNNER_TEMP/lockfiles.txt"
+          python3 - "$RUNNER_TEMP/osv.json" "$RUNNER_TEMP/lockfiles.txt" <<'PY'
+          import json, os, sys
+          report = json.load(open(sys.argv[1]))
+          wanted = [l.strip() for l in open(sys.argv[2]) if l.strip()]
+          scanned = {}
+          for result in report.get("results") or []:
+              path = result.get("source", {}).get("path", "")
+              scanned[path] = [p.get("package", {}) for p in result.get("packages") or []]
+          lines = ["## Swift packages checked", "", "| Lockfile | Packages |", "| --- | --- |"]
+          missing = []
+          for lockfile in wanted:
+              hits = [pkgs for path, pkgs in scanned.items() if path.endswith(lockfile)]
+              if not hits:
+                  missing.append(lockfile)
+                  lines.append(f"| {lockfile} | not scanned |")
+                  continue
+              names = ", ".join(f"{p.get('name')} {p.get('version')}" for p in hits[0]) or "none"
+              lines.append(f"| {lockfile} | {names} |")
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as f:
+              f.write("\n".join(lines) + "\n\n")
+          print("\n".join(lines))
+          if missing:
+              for m in missing:
+                  print(f"::error file={m}::OSV-Scanner did not read this lockfile, so its packages were not checked.")
+              sys.exit(1)
+          PY
+
+      - name: Upload results to code scanning
+        if: ${{ !cancelled() && steps.scan.outcome == 'success' }}
+        uses: github/codeql-action/upload-sarif@v4
+        with:
+          sarif_file: ${{ runner.temp }}/osv.sarif
+          category: osv-scanner
+
+      - name: Fail on vulnerable dependencies
+        if: ${{ !cancelled() }}
+        run: python3 .github/scripts/sarif_summary.py "Dependency CVEs (OSV-Scanner)" "$RUNNER_TEMP/osv.sarif"
+
+  secrets:
+    name: Secrets in git history (gitleaks)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - name: Check out with full history
+        uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - name: Set up Go
+        uses: actions/setup-go@v6
+        with:
+          go-version: stable
+          cache: false
+
+      # The gitleaks GitHub Action needs a paid licence for repositories owned
+      # by an organization, so this runs the MIT-licensed gitleaks tool itself.
+      - name: Install gitleaks
+        run: go install "github.com/zricethezav/gitleaks/v8@${GITLEAKS_VERSION}"
+
+      - name: Scan every commit
+        id: scan
+        run: |
+          # --redact keeps any secret it finds out of the log and the report.
+          gitleaks git . \
+            --no-banner \
+            --redact \
+            --exit-code 0 \
+            --report-format sarif \
+            --report-path "$RUNNER_TEMP/gitleaks.sarif"
+
+      - name: Upload results to code scanning
+        if: ${{ !cancelled() && steps.scan.outcome == 'success' }}
+        uses: github/codeql-action/upload-sarif@v4
+        with:
+          sarif_file: ${{ runner.temp }}/gitleaks.sarif
+          category: gitleaks
+
+      - name: Fail on leaked secrets
+        if: ${{ !cancelled() }}
+        run: python3 .github/scripts/sarif_summary.py "Secrets in git history (gitleaks)" "$RUNNER_TEMP/gitleaks.sarif"
+
+  codeql:
+    name: Code analysis (CodeQL, ${{ matrix.language }})
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      actions: read
+      security-events: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # Workflow files: script injection, unsafe triggers, over-broad tokens.
+          - language: actions
+            runner: ubuntu-latest
+            build-mode: none
+          # The app and its local packages. CodeQL reads Swift by watching a
+          # real build, which needs macOS and Xcode. CodeQL supports Xcode 26
+          # but not Xcode 27, so keep this on macos-26.
+          - language: swift
+            runner: macos-26
+            build-mode: manual
+    steps:
+      - name: Check out
+        uses: actions/checkout@v5
+
+      - name: Start CodeQL
+        uses: github/codeql-action/init@v4
+        with:
+          languages: ${{ matrix.language }}
+          build-mode: ${{ matrix.build-mode }}
+          queries: security-extended
+
+      - name: Build the app for CodeQL
+        if: ${{ matrix.language == 'swift' }}
+        working-directory: kadigaram/ios
+        run: |
+          set -o pipefail
+          xcodebuild -version
+          # A clean build into a fresh folder, so CodeQL sees every file compile.
+          xcodebuild clean build \
+            -project kadigaram.xcodeproj \
+            -scheme kadigaram \
+            -destination "generic/platform=iOS Simulator" \
+            -derivedDataPath "$RUNNER_TEMP/dd-codeql" \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            COMPILATION_CACHE_ENABLE_CACHING=NO
+
+      - name: Analyze
+        uses: github/codeql-action/analyze@v4
+        with:
+          category: /language:${{ matrix.language }}
+          output: ${{ runner.temp }}/codeql-results
+
+      - name: Fail on code findings
+        if: ${{ !cancelled() }}
+        run: python3 .github/scripts/sarif_summary.py "Code analysis (CodeQL, ${{ matrix.language }})" "$RUNNER_TEMP/codeql-results/${{ matrix.language }}.sarif"
