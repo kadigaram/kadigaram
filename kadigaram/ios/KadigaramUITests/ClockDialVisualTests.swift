@@ -15,8 +15,8 @@ final class ClockDialVisualTests: XCTestCase {
 
     @MainActor
     func testClockDialAppearance() throws {
-        let app = XCUIApplication()
-        app.launch()
+        let app = ScreenTest.launch()
+        ScreenTest.answerSystemAlert(with: ScreenTest.deny, timeout: 3)
         
         // Verify key elements exist
         // Note: SwiftUI views might not expose accessible identifiers unless set.
@@ -25,7 +25,7 @@ final class ClockDialVisualTests: XCTestCase {
         // Check for static text elements if identifiers aren't available
         // "Nazhigai" label should be present
         let nazhigaiLabel = app.staticTexts["Nazhigai : Vinazhigai"]
-        XCTAssertTrue(nazhigaiLabel.exists, "Nazhigai label should be visible")
+        XCTAssertTrue(nazhigaiLabel.waitForExistence(timeout: 10), "Nazhigai label should be visible")
         
         // Check for time since sunrise label (dynamic, but exists)
         // We can't predict exact text, but we can check if there's a Monospaced font text?

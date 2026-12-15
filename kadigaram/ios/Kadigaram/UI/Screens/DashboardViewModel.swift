@@ -49,7 +49,7 @@ class DashboardViewModel: ObservableObject {
     }
     
     func updateTime() {
-        currentDate = Date()
+        currentDate = UITestHooks.now
         
         let loc: CLLocationCoordinate2D
         let timeZone: TimeZone

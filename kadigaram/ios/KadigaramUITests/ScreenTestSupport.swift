@@ -1,0 +1,95 @@
+import XCTest
+
+/// Shared helpers for the screen tests. Each test starts the app with `-UITestMode` and a fixed date and place,
+/// so screenshots look the same on every run, and saves named screenshots that CI uploads with the run.
+@MainActor
+enum ScreenTest {
+    /// 09:00 in Chennai on 15 January 2027, the first day of Thai.
+    static let fixedDate = "2027-01-15T09:00:00+05:30"
+
+    static var springboard: XCUIApplication { XCUIApplication(bundleIdentifier: "com.apple.springboard") }
+
+    /// Launches the app in test mode. `reset` clears saved settings and alarms first.
+    @MainActor
+    static func launch(reset: Bool = true, extra: [String] = []) -> XCUIApplication {
+        let app = XCUIApplication()
+        app.launchArguments = ["-UITestMode", "-UITestFixedDate", fixedDate] + (reset ? ["-UITestReset"] : []) + extra
+        app.launch()
+        return app
+    }
+
+    /// Answers a system permission alert if one shows within `timeout`, pressing the first button
+    /// whose label is in `buttons`. Returns the button it pressed.
+    @MainActor
+    @discardableResult
+    static func answerSystemAlert(with buttons: [String], timeout: TimeInterval = 5) -> String? {
+        let alert = springboard.alerts.firstMatch
+        guard alert.waitForExistence(timeout: timeout) else { return nil }
+        for label in buttons {
+            let button = alert.buttons[label]
+            if button.exists {
+                button.tap()
+                return label
+            }
+        }
+        return nil
+    }
+
+    static let deny = ["Don’t Allow", "Don't Allow"]
+    static let allow = ["Allow While Using App", "Allow", "Allow Once"]
+
+    /// Opens the ••• menu and picks an item.
+    @MainActor
+    static func openMenu(_ app: XCUIApplication, item: String) {
+        let menu = app.buttons["mainMenu"]
+        XCTAssertTrue(menu.waitForExistence(timeout: 10), "The menu button isn't on the dashboard")
+        menu.tap()
+        let entry = app.buttons[item]
+        XCTAssertTrue(entry.waitForExistence(timeout: 5), "The menu has no \(item)")
+        entry.tap()
+    }
+
+    /// The first button whose accessibility label starts with `prefix`. SwiftUI joins the texts inside a
+    /// button into one label, such as "Location, Chennai, Tamil Nadu".
+    static func button(_ app: XCUIApplication, startingWith prefix: String) -> XCUIElement {
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", prefix)).firstMatch
+    }
+
+    /// The Nazhigai : Vinazhigai value on the dial, such as "06 : 02".
+    @MainActor
+    static func nazhigai(_ app: XCUIApplication) -> String {
+        let value = app.staticTexts["nazhigaiValue"]
+        XCTAssertTrue(value.waitForExistence(timeout: 10), "The dial shows no Nazhigai value")
+        return value.label
+    }
+
+    /// Every piece of text on screen that looks like an untranslated key, such as month_thai.
+    @MainActor
+    static func rawKeys(_ app: XCUIApplication) -> [String] {
+        let key = try! NSRegularExpression(pattern: "\\b[a-z]+_[a-z_]+\\b")
+        return app.staticTexts.allElementsBoundByIndex.compactMap { element -> String? in
+            let label = element.label
+            let range = NSRange(label.startIndex..., in: label)
+            return key.firstMatch(in: label, range: range) != nil ? label : nil
+        }
+    }
+}
+
+extension XCTestCase {
+    /// Saves a screenshot of the whole screen under `name`, kept with the test results.
+    @MainActor
+    func saveScreenshot(_ name: String) {
+        let attachment = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        attachment.name = name
+        attachment.lifetime = .keepAlways
+        add(attachment)
+    }
+
+    /// Runs `assertion` as a known issue that is expected to fail. It is strict, so once the app is fixed
+    /// the test fails and asks for the known issue to be removed.
+    func knownIssue(_ reason: String, _ assertion: () -> Void) {
+        let options = XCTExpectedFailure.Options()
+        options.isStrict = true
+        XCTExpectFailure("Known issue: \(reason). If this now passes, remove the knownIssue wrapper.", options: options, failingBlock: assertion)
+    }
+}

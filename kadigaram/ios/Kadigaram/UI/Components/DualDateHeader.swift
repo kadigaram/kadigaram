@@ -25,6 +25,7 @@ struct DualDateHeader: View {
                 .font(.title2) // Large enough, but not huge
                 .fontWeight(.bold)
                 .foregroundColor(theme.foregroundColor)
+                .accessibilityIdentifier("gregorianDate")
             
             // Middle Line: Combined Vedic + Tamil Date with Moon Phase
             HStack(spacing: 8) {
@@ -38,17 +39,20 @@ struct DualDateHeader: View {
                         .font(.headline)
                         .foregroundColor(theme.secondaryForegroundColor)
                         .multilineTextAlignment(.center)
+                        .accessibilityIdentifier("vedicDateLine")
                 } else {
                     Text("\(bhashaEngine.localizedString(vedicDate.samvatsara)) • \(bhashaEngine.localizedString(vedicDate.maasa)) \(vedicDate.day) • \(bhashaEngine.localizedString(vedicDate.tithi))")
                         .font(.headline)
                         .foregroundColor(theme.secondaryForegroundColor)
                         .multilineTextAlignment(.center)
+                        .accessibilityIdentifier("vedicDateLine")
                 }
             }
             
             // T005: Bottom Line - Nakshatra (localized) and Ritu
             HStack(spacing: 12) {
                 Text(bhashaEngine.localizedString(vedicDate.nakshatra))
+                    .accessibilityIdentifier("nakshatraLine")
                     .font(.subheadline)
                     .foregroundColor(theme.secondaryForegroundColor)
                 
