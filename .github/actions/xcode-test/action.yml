@@ -115,6 +115,43 @@ runs:
         if-no-files-found: warn
         retention-days: 30
 
+    - name: Build the screenshot report
+      if: ${{ !cancelled() && inputs.screenshots == 'true' }}
+      shell: bash
+      env:
+        RESULT: ${{ runner.temp }}/results/${{ inputs.name }}.xcresult
+        RAW: ${{ runner.temp }}/screenshots-${{ inputs.name }}.raw
+        REPORT_DIR: ${{ runner.temp }}/report-${{ inputs.name }}
+      run: |
+        if [ ! -d "$RAW" ]; then echo "No exported screenshots, so no report."; exit 0; fi
+        rm -rf "$REPORT_DIR" && mkdir -p "$REPORT_DIR"
+        python3 "$GITHUB_ACTION_PATH/screenshot_report.py" "$RAW" "$RESULT" \
+          "$REPORT_DIR/${{ inputs.name }}-screenshot-report.html" "Kadigaram screen tests"
+
+    # Uploaded without zipping, so the report opens straight in the browser from the run's Summary page.
+    - name: Upload the screenshot report
+      id: report
+      if: ${{ !cancelled() && inputs.screenshots == 'true' }}
+      uses: actions/upload-artifact@v7
+      with:
+        path: ${{ runner.temp }}/report-${{ inputs.name }}/${{ inputs.name }}-screenshot-report.html
+        archive: false
+        if-no-files-found: warn
+        retention-days: 30
+
+    - name: Link the screenshot report from the job summary
+      if: ${{ !cancelled() && steps.report.outputs.artifact-url != '' }}
+      shell: bash
+      env:
+        URL: ${{ steps.report.outputs.artifact-url }}
+      run: |
+        {
+          echo "### Screenshot report"
+          echo
+          echo "[Open the screenshot report]($URL): every screenshot from this run on one page, grouped by test."
+          echo
+        } >> "$GITHUB_STEP_SUMMARY"
+
     - name: Upload the test results
       if: ${{ !cancelled() }}
       uses: actions/upload-artifact@v4
