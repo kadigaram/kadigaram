@@ -85,18 +85,7 @@ final class TranslationCoverageTests: XCTestCase {
               + "untranslated: \(AppLanguage.available.map { "\($0.rawValue) \(untranslated[$0, default: []].count)" })")
         for language in AppLanguage.available {
             let missing = untranslated[language, default: []]
-            if language == .english {
-                // The app target leaves en.lproj/Localizable.strings out of the bundle (an exception in the
-                // Xcode project), so every English name shows as its key. Strict: fails once the file is added.
-                let options = XCTExpectedFailure.Options()
-                options.isStrict = true
-                XCTExpectFailure("Known issue: English strings aren't in the app bundle. If this passes, remove this wrapper.",
-                                 options: options) {
-                    XCTAssertTrue(missing.isEmpty, "English shown as raw keys (\(missing.count)), e.g. \(missing.prefix(5))")
-                }
-            } else {
-                XCTAssertTrue(missing.isEmpty, "Shown as a raw key:\n" + missing.joined(separator: "\n"))
-            }
+            XCTAssertTrue(missing.isEmpty, "\(language.rawValue) shown as a raw key:\n" + missing.joined(separator: "\n"))
         }
     }
 
