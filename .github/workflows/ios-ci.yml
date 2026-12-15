@@ -14,7 +14,8 @@ concurrency:
   cancel-in-progress: true
 
 # Each kind of test runs as its own job, side by side, so a failure shows up under its own
-# name on the pull request. Every test job boots its simulator first, writes code coverage
+# name on the pull request. The widget, panchangam, translation and unusual-places tests have
+# jobs of their own, and the general package and app jobs leave those test classes out. Every test job boots its simulator first, writes code coverage
 # to its Summary page and uploads its result bundle. The screen tests also upload the
 # screenshots they take, so you can see how each screen looks after a change.
 #
@@ -32,6 +33,10 @@ jobs:
           directory: kadigaram/ios/SixPartsLib
           kind: package
           name: sixpartslib
+          skip-testing: >-
+            SixPartsLibTests/PanchangamReferenceTests
+            SixPartsLibTests/TamilMonthStarts2027Tests
+            SixPartsLibTests/UnusualPlacesTests
 
   core:
     name: KadigaramCore tests
@@ -44,6 +49,10 @@ jobs:
           directory: kadigaram/ios/KadigaramCore
           kind: package
           name: core
+          skip-testing: >-
+            KadigaramCoreTests/WidgetSharedSettingsTests
+            KadigaramCoreTests/WidgetTimelineRolloverTests
+            KadigaramCoreTests/LunarMonthAndYear2027Tests
 
   build:
     name: Build app and widget
@@ -80,6 +89,112 @@ jobs:
             plutil -lint "$f"
           done
 
+  widget:
+    name: Widget settings and sunrise rollover
+    runs-on: macos-26
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/xcode-test
+        with:
+          directory: kadigaram/ios/KadigaramCore
+          kind: package
+          name: widget
+          only-testing: >-
+            KadigaramCoreTests/WidgetSharedSettingsTests
+            KadigaramCoreTests/WidgetTimelineRolloverTests
+
+      - name: Build the app and widget
+        if: ${{ !cancelled() }}
+        working-directory: kadigaram/ios
+        run: |
+          set -o pipefail
+          xcodebuild build \
+            -project kadigaram.xcodeproj \
+            -scheme kadigaram \
+            -destination "generic/platform=iOS Simulator" \
+            -derivedDataPath "$RUNNER_TEMP/dd-widget-app" \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY=""
+
+      # The widget looks its words up in its own bundle, so it needs its own copy of the strings.
+      # They are missing today (the widget shows keys such as month_thai), so this only warns.
+      # Set WIDGET_STRINGS_KNOWN_MISSING to false once they are added; the step fails if they
+      # turn up while it is still true, as a reminder.
+      - name: Check the widget has its translations
+        if: ${{ !cancelled() }}
+        env:
+          WIDGET_STRINGS_KNOWN_MISSING: "true"
+        run: |
+          APPEX="$RUNNER_TEMP/dd-widget-app/Build/Products/Debug-iphonesimulator/kadigaram.app/PlugIns/KadigaramWidgetExtension.appex"
+          if [ ! -d "$APPEX" ]; then echo "::error::The widget wasn't built: $APPEX"; exit 1; fi
+          missing=()
+          for lang in en ta sa; do
+            if [ ! -f "$APPEX/$lang.lproj/Localizable.strings" ]; then missing+=("$lang"); fi
+          done
+          if [ ${#missing[@]} -gt 0 ]; then
+            msg="The widget has no Localizable.strings for: ${missing[*]}, so it shows raw keys"
+            if [ "$WIDGET_STRINGS_KNOWN_MISSING" = "true" ]; then echo "::warning::$msg (known)"; exit 0; fi
+            echo "::error::$msg"; exit 1
+          fi
+          if [ "$WIDGET_STRINGS_KNOWN_MISSING" = "true" ]; then
+            echo "::error::The widget has its translations now. Set WIDGET_STRINGS_KNOWN_MISSING to false."
+            exit 1
+          fi
+          echo "The widget has en, ta and sa translations."
+
+  panchangam:
+    name: Panchangam 2027
+    runs-on: macos-26
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/xcode-test
+        with:
+          directory: kadigaram/ios/SixPartsLib
+          kind: package
+          name: panchangam-tamil
+          only-testing: >-
+            SixPartsLibTests/PanchangamReferenceTests
+            SixPartsLibTests/TamilMonthStarts2027Tests
+      - if: ${{ !cancelled() }}
+        uses: ./.github/actions/xcode-test
+        with:
+          directory: kadigaram/ios/KadigaramCore
+          kind: package
+          name: panchangam-lunar
+          only-testing: KadigaramCoreTests/LunarMonthAndYear2027Tests
+
+  translations:
+    name: Translations
+    runs-on: macos-26
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check every key is in English, Tamil and Sanskrit
+        run: python3 kadigaram/ios/scripts/check_translations.py kadigaram/ios
+      - if: ${{ !cancelled() }}
+        uses: ./.github/actions/xcode-test
+        with:
+          directory: kadigaram/ios
+          kind: app
+          name: translations
+          only-testing: KadigaramTests/TranslationCoverageTests
+
+  places:
+    name: Unusual places
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/xcode-test
+        with:
+          directory: kadigaram/ios/SixPartsLib
+          kind: package
+          name: places
+          only-testing: SixPartsLibTests/UnusualPlacesTests
+
   app-unit:
     name: App unit tests
     runs-on: macos-26
@@ -92,6 +207,7 @@ jobs:
           kind: app
           name: app-unit
           only-testing: KadigaramTests
+          skip-testing: KadigaramTests/TranslationCoverageTests
 
   screens:
     name: Screen tests (screenshots attached)

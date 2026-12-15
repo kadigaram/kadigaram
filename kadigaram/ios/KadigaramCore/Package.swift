@@ -37,7 +37,10 @@ let package = Package(
         ),
         .testTarget(
             name: "KadigaramCoreTests",
-            dependencies: ["KadigaramCore"]
+            dependencies: [
+                "KadigaramCore",
+                .product(name: "SixPartsLib", package: "SixPartsLib"),
+            ]
         ),
     ]
 )
