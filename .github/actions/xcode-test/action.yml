@@ -1,0 +1,127 @@
+name: Run Xcode tests on a booted simulator
+description: >
+  Picks an iPhone simulator, boots it before the tests start (so the first UI test
+  doesn't spend minutes waiting for launch), runs the tests with code coverage,
+  writes the coverage to the job summary and uploads the result bundle. When asked,
+  it also exports every screenshot the tests attached and uploads them as an artifact.
+
+inputs:
+  directory:
+    description: Folder to run xcodebuild in, relative to the repository root.
+    required: true
+  kind:
+    description: "'package' for a Swift package folder, 'app' for kadigaram.xcodeproj."
+    required: true
+  name:
+    description: Short name for the result bundle and artifacts, such as sixpartslib.
+    required: true
+  only-testing:
+    description: Space-separated test identifiers to run (Target or Target/Class). Empty runs everything.
+    required: false
+    default: ""
+  skip-testing:
+    description: Space-separated test identifiers to leave out.
+    required: false
+    default: ""
+  screenshots:
+    description: "'true' to export the tests' attachments and upload them as '<name>-screenshots'."
+    required: false
+    default: "false"
+
+runs:
+  using: composite
+  steps:
+    - name: Pick and boot an iPhone simulator
+      id: sim
+      shell: bash
+      run: |
+        SIM_ID=$(xcrun simctl list devices available -j | python3 -c '
+        import json, sys
+        data = json.load(sys.stdin)["devices"]
+        ios = sorted((k for k in data if "SimRuntime.iOS-" in k), reverse=True)
+        for runtime in ios:
+            for d in data[runtime]:
+                if d["name"].startswith("iPhone"):
+                    print(d["udid"]); sys.exit(0)
+        sys.exit("No available iPhone simulator found")
+        ')
+        echo "Using simulator $SIM_ID"
+        echo "id=$SIM_ID" >> "$GITHUB_OUTPUT"
+        # Boot now and wait until it has finished, so tests don't time out on the first launch.
+        xcrun simctl boot "$SIM_ID" || true
+        xcrun simctl bootstatus "$SIM_ID" -b
+
+    - name: Run tests
+      shell: bash
+      working-directory: ${{ inputs.directory }}
+      env:
+        ONLY: ${{ inputs.only-testing }}
+        SKIP: ${{ inputs.skip-testing }}
+        RESULT: ${{ runner.temp }}/results/${{ inputs.name }}.xcresult
+        SIM_ID: ${{ steps.sim.outputs.id }}
+      run: |
+        set -o pipefail
+        mkdir -p "$(dirname "$RESULT")"
+        rm -rf "$RESULT"
+        ARGS=()
+        if [ "${{ inputs.kind }}" = "app" ]; then
+          ARGS+=(-project kadigaram.xcodeproj -scheme kadigaram)
+          ARGS+=(CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="")
+        else
+          # An Xcode package scheme is called <Package>-Package when the package has more than one product.
+          PACKAGE=$(basename "$PWD")
+          SCHEME="$PACKAGE"
+          if xcodebuild -list | grep -qx "        $PACKAGE-Package"; then SCHEME="$PACKAGE-Package"; fi
+          ARGS+=(-scheme "$SCHEME" CODE_SIGNING_ALLOWED=NO)
+        fi
+        for t in $ONLY; do ARGS+=("-only-testing:$t"); done
+        for t in $SKIP; do ARGS+=("-skip-testing:$t"); done
+        xcodebuild test \
+          "${ARGS[@]}" \
+          -destination "id=$SIM_ID" \
+          -derivedDataPath "$RUNNER_TEMP/dd-${{ inputs.name }}" \
+          -enableCodeCoverage YES \
+          -resultBundlePath "$RESULT"
+
+    - name: Write coverage to the job summary
+      if: ${{ !cancelled() }}
+      shell: bash
+      env:
+        RESULT: ${{ runner.temp }}/results/${{ inputs.name }}.xcresult
+      run: |
+        if [ ! -d "$RESULT" ]; then echo "No result bundle, so no coverage."; exit 0; fi
+        xcrun xccov view --report --only-targets --json "$RESULT" > "$RUNNER_TEMP/coverage-${{ inputs.name }}.json" || exit 0
+        python3 "$GITHUB_ACTION_PATH/coverage_summary.py" "$RUNNER_TEMP/coverage-${{ inputs.name }}.json" "${{ inputs.name }}" >> "$GITHUB_STEP_SUMMARY"
+
+    - name: Export screenshots
+      if: ${{ !cancelled() && inputs.screenshots == 'true' }}
+      shell: bash
+      env:
+        RESULT: ${{ runner.temp }}/results/${{ inputs.name }}.xcresult
+        OUT: ${{ runner.temp }}/screenshots-${{ inputs.name }}
+      run: |
+        if [ ! -d "$RESULT" ]; then echo "No result bundle, so no screenshots."; exit 0; fi
+        rm -rf "$OUT.raw" "$OUT"
+        mkdir -p "$OUT.raw" "$OUT"
+        xcrun xcresulttool export attachments --path "$RESULT" --output-path "$OUT.raw"
+        python3 "$GITHUB_ACTION_PATH/name_attachments.py" "$OUT.raw" "$OUT" >> "$GITHUB_STEP_SUMMARY"
+        # Each test's result (passed, failed, known issue), for the screenshot sheet and PR comment.
+        xcrun xcresulttool get test-results tests --path "$RESULT" > "$OUT/test-results.json" || rm -f "$OUT/test-results.json"
+
+    - name: Upload screenshots
+      if: ${{ !cancelled() && inputs.screenshots == 'true' }}
+      uses: actions/upload-artifact@v4
+      with:
+        name: ${{ inputs.name }}-screenshots
+        path: ${{ runner.temp }}/screenshots-${{ inputs.name }}
+        if-no-files-found: warn
+        retention-days: 30
+
+    - name: Upload the test results
+      if: ${{ !cancelled() }}
+      uses: actions/upload-artifact@v4
+      with:
+        name: ${{ inputs.name }}-xcresult
+        path: ${{ runner.temp }}/results/${{ inputs.name }}.xcresult
+        if-no-files-found: ignore
+        retention-days: 14

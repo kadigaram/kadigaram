@@ -2,6 +2,7 @@ name: iOS build and test
 
 on:
   push:
+    branches: [master]
   pull_request:
   workflow_dispatch:
 
@@ -12,68 +13,63 @@ concurrency:
   group: ios-ci-${{ github.ref }}
   cancel-in-progress: true
 
+# Each kind of test runs as its own job, side by side, so a failure shows up under its own
+# name on the pull request. The widget, panchangam, translation and unusual-places tests have
+# jobs of their own, and the general package and app jobs leave those test classes out. Every test job boots its simulator first, writes code coverage
+# to its Summary page and uploads its result bundle. The screen tests also upload the
+# screenshots they take, so you can see how each screen looks after a change.
+#
+# The app targets iOS 26.1, so every job needs a runner with Xcode 26 and an iOS 26 SDK.
+
 jobs:
-  build-and-test:
-    name: Build app and run package tests
-    # The app targets iOS 26.1, so it needs a runner with Xcode 26 and an iOS 26 SDK.
+  sixpartslib:
+    name: SixPartsLib tests
     runs-on: macos-26
-    timeout-minutes: 60
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/xcode-test
+        with:
+          directory: kadigaram/ios/SixPartsLib
+          kind: package
+          name: sixpartslib
+          skip-testing: >-
+            SixPartsLibTests/PanchangamReferenceTests
+            SixPartsLibTests/TamilMonthStarts2027Tests
+            SixPartsLibTests/UnusualPlacesTests
+
+  core:
+    name: KadigaramCore tests
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/xcode-test
+        with:
+          directory: kadigaram/ios/KadigaramCore
+          kind: package
+          name: core
+          skip-testing: >-
+            KadigaramCoreTests/WidgetSharedSettingsTests
+            KadigaramCoreTests/WidgetTimelineRolloverTests
+            KadigaramCoreTests/LunarMonthAndYear2027Tests
+
+  build:
+    name: Build app and widget
+    runs-on: macos-26
+    timeout-minutes: 30
     defaults:
       run:
         working-directory: kadigaram/ios
     steps:
-      - name: Check out
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
 
       - name: Show Xcode and SDKs
         run: |
           xcodebuild -version
           xcodebuild -showsdks
 
-      - name: Pick an iPhone simulator
-        id: sim
-        run: |
-          SIM_ID=$(xcrun simctl list devices available -j | python3 -c '
-          import json, sys
-          data = json.load(sys.stdin)["devices"]
-          ios = sorted((k for k in data if "SimRuntime.iOS-" in k), reverse=True)
-          for runtime in ios:
-              for d in data[runtime]:
-                  if d["name"].startswith("iPhone"):
-                      print(d["udid"]); sys.exit(0)
-          sys.exit("No available iPhone simulator found")
-          ')
-          echo "Using simulator $SIM_ID"
-          echo "id=$SIM_ID" >> "$GITHUB_OUTPUT"
-
-      - name: Test SixPartsLib
-        working-directory: kadigaram/ios/SixPartsLib
-        run: |
-          set -o pipefail
-          SCHEME=SixPartsLib
-          if xcodebuild -list | grep -qx "        SixPartsLib-Package"; then SCHEME=SixPartsLib-Package; fi
-          xcodebuild test \
-            -scheme "$SCHEME" \
-            -destination "id=${{ steps.sim.outputs.id }}" \
-            -derivedDataPath "$RUNNER_TEMP/dd-sixparts" \
-            CODE_SIGNING_ALLOWED=NO
-
-      - name: Test KadigaramCore
-        # Run even if SixPartsLib's tests fail, so each run shows every result.
-        if: ${{ !cancelled() && steps.sim.outcome == 'success' }}
-        working-directory: kadigaram/ios/KadigaramCore
-        run: |
-          set -o pipefail
-          SCHEME=KadigaramCore
-          if xcodebuild -list | grep -qx "        KadigaramCore-Package"; then SCHEME=KadigaramCore-Package; fi
-          xcodebuild test \
-            -scheme "$SCHEME" \
-            -destination "id=${{ steps.sim.outputs.id }}" \
-            -derivedDataPath "$RUNNER_TEMP/dd-core" \
-            CODE_SIGNING_ALLOWED=NO
-
       - name: Build app and widget for the simulator
-        if: ${{ !cancelled() }}
         run: |
           set -o pipefail
           xcodebuild build \
@@ -86,7 +82,6 @@ jobs:
             CODE_SIGN_IDENTITY=""
 
       - name: Check the privacy manifests are in the app and widget
-        if: ${{ !cancelled() }}
         run: |
           APP="$RUNNER_TEMP/dd-app/Build/Products/Debug-iphonesimulator/kadigaram.app"
           for f in "$APP/PrivacyInfo.xcprivacy" "$APP/PlugIns/KadigaramWidgetExtension.appex/PrivacyInfo.xcprivacy"; do
@@ -94,40 +89,256 @@ jobs:
             plutil -lint "$f"
           done
 
-      # The app's own tests (KadigaramTests and KadigaramUITests) need a real
-      # simulator, so they are built once here and then run in two steps.
-      - name: Build the app's unit and UI tests
-        id: build_tests
-        if: ${{ !cancelled() && steps.sim.outcome == 'success' }}
+  widget:
+    name: Widget settings and sunrise rollover
+    runs-on: macos-26
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/xcode-test
+        with:
+          directory: kadigaram/ios/KadigaramCore
+          kind: package
+          name: widget
+          only-testing: >-
+            KadigaramCoreTests/WidgetSharedSettingsTests
+            KadigaramCoreTests/WidgetTimelineRolloverTests
+
+      - name: Build the app and widget
+        if: ${{ !cancelled() }}
+        working-directory: kadigaram/ios
         run: |
           set -o pipefail
-          xcodebuild build-for-testing \
+          xcodebuild build \
             -project kadigaram.xcodeproj \
             -scheme kadigaram \
-            -destination "id=${{ steps.sim.outputs.id }}" \
-            -derivedDataPath "$RUNNER_TEMP/dd-app" \
+            -destination "generic/platform=iOS Simulator" \
+            -derivedDataPath "$RUNNER_TEMP/dd-widget-app" \
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGN_IDENTITY=""
 
-      - name: Run the app's unit tests
-        if: ${{ !cancelled() && steps.build_tests.outcome == 'success' }}
+      # The widget looks its words up in its own bundle, so it needs its own copy of the strings.
+      # They are missing today (the widget shows keys such as month_thai), so this only warns.
+      # Set WIDGET_STRINGS_KNOWN_MISSING to false once they are added; the step fails if they
+      # turn up while it is still true, as a reminder.
+      - name: Check the widget has its translations
+        if: ${{ !cancelled() }}
+        env:
+          WIDGET_STRINGS_KNOWN_MISSING: "true"
         run: |
-          set -o pipefail
-          xcodebuild test-without-building \
-            -project kadigaram.xcodeproj \
-            -scheme kadigaram \
-            -destination "id=${{ steps.sim.outputs.id }}" \
-            -derivedDataPath "$RUNNER_TEMP/dd-app" \
-            -only-testing:KadigaramTests
+          APPEX="$RUNNER_TEMP/dd-widget-app/Build/Products/Debug-iphonesimulator/kadigaram.app/PlugIns/KadigaramWidgetExtension.appex"
+          if [ ! -d "$APPEX" ]; then echo "::error::The widget wasn't built: $APPEX"; exit 1; fi
+          missing=()
+          for lang in en ta sa; do
+            if [ ! -f "$APPEX/$lang.lproj/Localizable.strings" ]; then missing+=("$lang"); fi
+          done
+          if [ ${#missing[@]} -gt 0 ]; then
+            msg="The widget has no Localizable.strings for: ${missing[*]}, so it shows raw keys"
+            if [ "$WIDGET_STRINGS_KNOWN_MISSING" = "true" ]; then echo "::warning::$msg (known)"; exit 0; fi
+            echo "::error::$msg"; exit 1
+          fi
+          if [ "$WIDGET_STRINGS_KNOWN_MISSING" = "true" ]; then
+            echo "::error::The widget has its translations now. Set WIDGET_STRINGS_KNOWN_MISSING to false."
+            exit 1
+          fi
+          echo "The widget has en, ta and sa translations."
 
-      - name: Run the app's UI tests
-        if: ${{ !cancelled() && steps.build_tests.outcome == 'success' }}
+      # The app looks its words up in en.lproj, ta.lproj and sa.lproj in its own bundle. English is missing
+      # today because the Xcode project leaves en.lproj/Localizable.strings out of the app target, so English
+      # screens show keys such as year_parabhava. Set APP_EN_STRINGS_KNOWN_MISSING to false once it is added.
+      - name: Check the app has its translations
+        if: ${{ !cancelled() }}
+        env:
+          APP_EN_STRINGS_KNOWN_MISSING: "true"
         run: |
-          set -o pipefail
-          xcodebuild test-without-building \
-            -project kadigaram.xcodeproj \
-            -scheme kadigaram \
-            -destination "id=${{ steps.sim.outputs.id }}" \
-            -derivedDataPath "$RUNNER_TEMP/dd-app" \
-            -only-testing:KadigaramUITests
+          APP="$RUNNER_TEMP/dd-widget-app/Build/Products/Debug-iphonesimulator/kadigaram.app"
+          if [ ! -d "$APP" ]; then echo "::error::The app wasn't built: $APP"; exit 1; fi
+          ls -d "$APP"/*.lproj || true
+          for lang in ta sa; do
+            if [ ! -f "$APP/$lang.lproj/Localizable.strings" ]; then echo "::error::The app has no $lang Localizable.strings"; exit 1; fi
+          done
+          if [ ! -f "$APP/en.lproj/Localizable.strings" ]; then
+            msg="The app has no English Localizable.strings, so English screens show raw keys"
+            if [ "$APP_EN_STRINGS_KNOWN_MISSING" = "true" ]; then echo "::warning::$msg (known)"; exit 0; fi
+            echo "::error::$msg"; exit 1
+          fi
+          if [ "$APP_EN_STRINGS_KNOWN_MISSING" = "true" ]; then
+            echo "::error::The app has English strings now. Set APP_EN_STRINGS_KNOWN_MISSING to false."
+            exit 1
+          fi
+          echo "The app has en, ta and sa translations."
+
+  panchangam:
+    name: Panchangam 2027
+    runs-on: macos-26
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/xcode-test
+        with:
+          directory: kadigaram/ios/SixPartsLib
+          kind: package
+          name: panchangam-tamil
+          only-testing: >-
+            SixPartsLibTests/PanchangamReferenceTests
+            SixPartsLibTests/TamilMonthStarts2027Tests
+      - if: ${{ !cancelled() }}
+        uses: ./.github/actions/xcode-test
+        with:
+          directory: kadigaram/ios/KadigaramCore
+          kind: package
+          name: panchangam-lunar
+          only-testing: KadigaramCoreTests/LunarMonthAndYear2027Tests
+
+  translations:
+    name: Translations
+    runs-on: macos-26
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check every key is in English, Tamil and Sanskrit
+        run: python3 kadigaram/ios/scripts/check_translations.py kadigaram/ios
+      - if: ${{ !cancelled() }}
+        uses: ./.github/actions/xcode-test
+        with:
+          directory: kadigaram/ios
+          kind: app
+          name: translations
+          only-testing: KadigaramTests/TranslationCoverageTests
+
+  places:
+    name: Unusual places
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/xcode-test
+        with:
+          directory: kadigaram/ios/SixPartsLib
+          kind: package
+          name: places
+          only-testing: SixPartsLibTests/UnusualPlacesTests
+
+  app-unit:
+    name: App unit tests
+    runs-on: macos-26
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/xcode-test
+        with:
+          directory: kadigaram/ios
+          kind: app
+          name: app-unit
+          only-testing: KadigaramTests
+          skip-testing: KadigaramTests/TranslationCoverageTests
+
+  screens:
+    name: Screen tests (screenshots attached)
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/xcode-test
+        with:
+          directory: kadigaram/ios
+          kind: app
+          name: screens
+          only-testing: KadigaramUITests
+          screenshots: "true"
+
+  # Shows the screen tests' screenshots on the pull request, in one comment that is updated
+  # after each run, so you can look at the screens without downloading anything. The pictures
+  # are kept on the ci-screenshots branch (only the newest set for each pull request), because a
+  # comment can only show pictures from a public address. On a push to master, or a pull request
+  # from a fork, it only uploads one picture with every screenshot on it.
+  screenshots:
+    name: Screenshots on the pull request
+    needs: screens
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      pull-requests: write
+    env:
+      SAME_REPO: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository }}
+      PR: ${{ github.event.pull_request.number }}
+      SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: .github/scripts
+
+      - name: Download the screenshots
+        id: download
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          name: screens-screenshots
+          path: ${{ runner.temp }}/shots
+
+      - name: Make the pictures
+        if: ${{ steps.download.outcome == 'success' }}
+        run: |
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install --quiet pillow
+          "$RUNNER_TEMP/venv/bin/python" -I .github/scripts/publish_screenshots.py "$RUNNER_TEMP/shots" \
+            --sheet "$RUNNER_TEMP/screens-screenshot-sheet.png" \
+            --images "$RUNNER_TEMP/pr-images" \
+            --image-url "https://raw.githubusercontent.com/${{ github.repository }}/ci-screenshots/pr-$PR/${SHA:0:7}" \
+            --comment "$RUNNER_TEMP/comment.md" --sha "$SHA" --run-url "$RUN_URL"
+
+      - name: Upload every screenshot as one picture
+        if: ${{ steps.download.outcome == 'success' && hashFiles(format('{0}/screens-screenshot-sheet.png', runner.temp)) != '' }}
+        uses: actions/upload-artifact@v7
+        with:
+          path: ${{ runner.temp }}/screens-screenshot-sheet.png
+          archive: false
+
+      - name: Put the pictures on the ci-screenshots branch
+        if: ${{ steps.download.outcome == 'success' && env.SAME_REPO == 'true' }}
+        run: |
+          set -euo pipefail
+          BRANCH_DIR="$RUNNER_TEMP/ci-screenshots"
+          git config --global user.name "github-actions[bot]"
+          git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git ls-remote --exit-code --heads origin ci-screenshots > /dev/null; then
+            git clone --quiet --depth 1 --branch ci-screenshots \
+              "https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}.git" "$BRANCH_DIR"
+          else
+            git init --quiet -b ci-screenshots "$BRANCH_DIR"
+            git -C "$BRANCH_DIR" remote add origin "https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}.git"
+            printf 'Screenshots from the screen tests, shown in pull request comments. CI writes this branch; do not merge it.\n' > "$BRANCH_DIR/README.md"
+          fi
+          cd "$BRANCH_DIR"
+          for attempt in 1 2 3; do
+            rm -rf "pr-$PR"
+            mkdir -p "pr-$PR/${SHA:0:7}"
+            cp "$RUNNER_TEMP"/pr-images/*.jpg "pr-$PR/${SHA:0:7}/" 2>/dev/null || true
+            git add -A
+            git commit --quiet -m "Screenshots for pull request #$PR at ${SHA:0:7}" || { echo "Nothing new."; exit 0; }
+            if git push --quiet origin ci-screenshots; then exit 0; fi
+            echo "Push failed, trying again with the newest branch."
+            git fetch --quiet --depth 1 origin ci-screenshots && git reset --quiet --hard origin/ci-screenshots
+          done
+          exit 1
+
+      - name: Add or update the screenshots comment
+        if: ${{ steps.download.outcome == 'success' && env.SAME_REPO == 'true' }}
+        run: |
+          set -euo pipefail
+          MARKER='<!-- kadigaram-screenshots -->'
+          ID=$(gh api "repos/${{ github.repository }}/issues/$PR/comments?per_page=100" \
+            --jq "[.[] | select(.user.login == \"github-actions[bot]\" and (.body | startswith(\"$MARKER\")))][0].id // empty")
+          if [ -n "$ID" ]; then
+            gh api -X PATCH "repos/${{ github.repository }}/issues/comments/$ID" -F body=@"$RUNNER_TEMP/comment.md" > /dev/null
+            echo "Updated comment $ID"
+          else
+            gh api -X POST "repos/${{ github.repository }}/issues/$PR/comments" -F body=@"$RUNNER_TEMP/comment.md" > /dev/null
+            echo "Added a comment"
+          fi
+          echo "Screenshots are in a comment on [pull request #$PR](${{ github.server_url }}/${{ github.repository }}/pull/$PR)." >> "$GITHUB_STEP_SUMMARY"

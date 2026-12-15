@@ -15,37 +15,29 @@ final class OrientationTests: XCTestCase {
 
     @MainActor
     func testOrientationChange() throws {
-        let app = XCUIApplication()
-        app.launch()
-        
-        // Wait for clock to appear
-        let clockElement = app.otherElements["AdaptiveClockDial"]
-        if clockElement.exists {
-             // Basic existence check
-        }
-        
-        // Simulate rotation to Landscape Left
+        let app = ScreenTest.launch()
+        ScreenTest.answerSystemAlert(with: ScreenTest.deny, timeout: 3)
+        XCTAssertTrue(app.staticTexts["nazhigaiValue"].waitForExistence(timeout: 10), "The dial isn't showing")
+
+        // Landscape: the dial and the menu should both still be on screen.
         XCUIDevice.shared.orientation = .landscapeLeft
-        
-        // Allow animation time
         Thread.sleep(forTimeInterval: 1.0)
-        
-        // Verify dial is still visible (and ideally sized differently, but difficult to assert exact frame in XCTest)
-        // We can check if Safe Area constraints are respected by checking overlapping elements
-        
-        // Rotate back to Portrait
+        XCTAssertTrue(app.staticTexts["nazhigaiValue"].isHittable, "The dial value is off screen in landscape")
+        XCTAssertTrue(app.buttons["mainMenu"].isHittable, "The menu is off screen in landscape")
+        saveScreenshot("Landscape")
+
         XCUIDevice.shared.orientation = .portrait
-        
         Thread.sleep(forTimeInterval: 1.0)
-        
-        // Verify state restored
+        XCTAssertTrue(app.staticTexts["nazhigaiValue"].isHittable, "The dial value is off screen after turning back")
+        XCTAssertTrue(app.buttons["mainMenu"].isHittable)
+        saveScreenshot("Portrait again")
     }
 
     @MainActor
     func testRapidRotation() throws {
-        let app = XCUIApplication()
-        app.launch()
-        
+        let app = ScreenTest.launch()
+        ScreenTest.answerSystemAlert(with: ScreenTest.deny, timeout: 3)
+
         for _ in 0..<5 {
             XCUIDevice.shared.orientation = .landscapeRight
             Thread.sleep(forTimeInterval: 0.5)
@@ -53,7 +45,8 @@ final class OrientationTests: XCTestCase {
             Thread.sleep(forTimeInterval: 0.5)
         }
         
-        // Ensure no crash
-        XCTAssertTrue(app.exists)
+        // Still running, and the dial still shows a value.
+        XCTAssertEqual(app.state, .runningForeground)
+        XCTAssertTrue(app.staticTexts["nazhigaiValue"].waitForExistence(timeout: 5))
     }
 }
