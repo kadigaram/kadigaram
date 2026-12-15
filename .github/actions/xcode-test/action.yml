@@ -115,40 +115,44 @@ runs:
         if-no-files-found: warn
         retention-days: 30
 
-    - name: Build the screenshot report
+    # One picture with every screenshot, grouped by test with each test's result. A picture opens straight
+    # in the browser from the run, where an HTML page's embedded images may not show.
+    - name: Make the screenshot sheet
       if: ${{ !cancelled() && inputs.screenshots == 'true' }}
       shell: bash
       env:
         RESULT: ${{ runner.temp }}/results/${{ inputs.name }}.xcresult
         RAW: ${{ runner.temp }}/screenshots-${{ inputs.name }}.raw
-        REPORT_DIR: ${{ runner.temp }}/report-${{ inputs.name }}
+        SHEET_DIR: ${{ runner.temp }}/sheet-${{ inputs.name }}
       run: |
-        if [ ! -d "$RAW" ]; then echo "No exported screenshots, so no report."; exit 0; fi
-        rm -rf "$REPORT_DIR" && mkdir -p "$REPORT_DIR"
-        python3 "$GITHUB_ACTION_PATH/screenshot_report.py" "$RAW" "$RESULT" \
-          "$REPORT_DIR/${{ inputs.name }}-screenshot-report.html" "Kadigaram screen tests"
+        if [ ! -d "$RAW" ]; then echo "No exported screenshots, so no sheet."; exit 0; fi
+        rm -rf "$SHEET_DIR" && mkdir -p "$SHEET_DIR"
+        python3 -m venv "$RUNNER_TEMP/sheet-venv"
+        "$RUNNER_TEMP/sheet-venv/bin/pip" install --quiet pillow
+        "$RUNNER_TEMP/sheet-venv/bin/python" "$GITHUB_ACTION_PATH/screenshot_sheet.py" "$RAW" "$RESULT" \
+          "$SHEET_DIR/${{ inputs.name }}-screenshot-sheet.png"
 
-    # Uploaded without zipping, so the report opens straight in the browser from the run's Summary page.
-    - name: Upload the screenshot report
-      id: report
+    # Uploaded without zipping, so the picture opens straight in the browser from the run's Summary page.
+    - name: Upload the screenshot sheet
+      id: sheet
       if: ${{ !cancelled() && inputs.screenshots == 'true' }}
       uses: actions/upload-artifact@v7
       with:
-        path: ${{ runner.temp }}/report-${{ inputs.name }}/${{ inputs.name }}-screenshot-report.html
+        path: ${{ runner.temp }}/sheet-${{ inputs.name }}/${{ inputs.name }}-screenshot-sheet.png
         archive: false
         if-no-files-found: warn
         retention-days: 30
 
-    - name: Link the screenshot report from the job summary
-      if: ${{ !cancelled() && steps.report.outputs.artifact-url != '' }}
+    - name: Link the screenshot sheet from the job summary
+      if: ${{ !cancelled() && steps.sheet.outputs.artifact-url != '' }}
       shell: bash
       env:
-        URL: ${{ steps.report.outputs.artifact-url }}
+        URL: ${{ steps.sheet.outputs.artifact-url }}
       run: |
         {
-          echo "### Screenshot report"
+          echo "### Screenshots"
           echo
-          echo "[Open the screenshot report]($URL): every screenshot from this run on one page, grouped by test."
+          echo "[Open all the screenshots]($URL): one picture with every screenshot from this run, grouped by test."
           echo
         } >> "$GITHUB_STEP_SUMMARY"
 
