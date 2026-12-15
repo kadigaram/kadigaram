@@ -22,6 +22,13 @@ class LocationSearchViewModel: ObservableObject {
             return
         }
         
+        if let stubbed = UITestHooks.searchResults(for: query) {
+            results = stubbed
+            isLoading = false
+            errorMessage = nil
+            return
+        }
+
         searchTask = Task {
             isLoading = true
             errorMessage = nil

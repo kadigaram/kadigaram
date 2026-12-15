@@ -113,6 +113,7 @@ struct DashboardView: View {
                     .font(.title2)
                     .padding()
             }
+            .accessibilityIdentifier("mainMenu")
             
             Spacer()
         }

@@ -113,8 +113,10 @@ struct ClockDialView: View {
                             .contentTransition(.numericText(countsDown: false))
                             .lineLimit(1)
                             .minimumScaleFactor(0.5)
+                            .accessibilityIdentifier("nazhigaiValue")
                         
                         Text(localizedNazhigaiLabel)
+                            .accessibilityIdentifier("nazhigaiLabel")
                             .font(.system(size: width * 0.05, weight: .medium, design: .rounded))
                             .foregroundColor(viewModel.design.colorPalette.accentBronze)
                         
