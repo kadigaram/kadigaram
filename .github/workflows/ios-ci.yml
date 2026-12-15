@@ -106,3 +106,98 @@ jobs:
           name: screens
           only-testing: KadigaramUITests
           screenshots: "true"
+
+  # Shows the screen tests' screenshots on the pull request, in one comment that is updated
+  # after each run, so you can look at the screens without downloading anything. The pictures
+  # are kept on the ci-screenshots branch (only the newest set for each pull request), because a
+  # comment can only show pictures from a public address. On a push to master, or a pull request
+  # from a fork, it only uploads one picture with every screenshot on it.
+  screenshots:
+    name: Screenshots on the pull request
+    needs: screens
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      pull-requests: write
+    env:
+      SAME_REPO: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository }}
+      PR: ${{ github.event.pull_request.number }}
+      SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: .github/scripts
+
+      - name: Download the screenshots
+        id: download
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          name: screens-screenshots
+          path: ${{ runner.temp }}/shots
+
+      - name: Make the pictures
+        if: ${{ steps.download.outcome == 'success' }}
+        run: |
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install --quiet pillow
+          "$RUNNER_TEMP/venv/bin/python" -I .github/scripts/publish_screenshots.py "$RUNNER_TEMP/shots" \
+            --sheet "$RUNNER_TEMP/screens-screenshot-sheet.png" \
+            --images "$RUNNER_TEMP/pr-images" \
+            --image-url "https://raw.githubusercontent.com/${{ github.repository }}/ci-screenshots/pr-$PR/${SHA:0:7}" \
+            --comment "$RUNNER_TEMP/comment.md" --sha "$SHA" --run-url "$RUN_URL"
+
+      - name: Upload every screenshot as one picture
+        if: ${{ steps.download.outcome == 'success' && hashFiles(format('{0}/screens-screenshot-sheet.png', runner.temp)) != '' }}
+        uses: actions/upload-artifact@v7
+        with:
+          path: ${{ runner.temp }}/screens-screenshot-sheet.png
+          archive: false
+
+      - name: Put the pictures on the ci-screenshots branch
+        if: ${{ steps.download.outcome == 'success' && env.SAME_REPO == 'true' }}
+        run: |
+          set -euo pipefail
+          BRANCH_DIR="$RUNNER_TEMP/ci-screenshots"
+          git config --global user.name "github-actions[bot]"
+          git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git ls-remote --exit-code --heads origin ci-screenshots > /dev/null; then
+            git clone --quiet --depth 1 --branch ci-screenshots \
+              "https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}.git" "$BRANCH_DIR"
+          else
+            git init --quiet -b ci-screenshots "$BRANCH_DIR"
+            git -C "$BRANCH_DIR" remote add origin "https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}.git"
+            printf 'Screenshots from the screen tests, shown in pull request comments. CI writes this branch; do not merge it.\n' > "$BRANCH_DIR/README.md"
+          fi
+          cd "$BRANCH_DIR"
+          for attempt in 1 2 3; do
+            rm -rf "pr-$PR"
+            mkdir -p "pr-$PR/${SHA:0:7}"
+            cp "$RUNNER_TEMP"/pr-images/*.jpg "pr-$PR/${SHA:0:7}/" 2>/dev/null || true
+            git add -A
+            git commit --quiet -m "Screenshots for pull request #$PR at ${SHA:0:7}" || { echo "Nothing new."; exit 0; }
+            if git push --quiet origin ci-screenshots; then exit 0; fi
+            echo "Push failed, trying again with the newest branch."
+            git fetch --quiet --depth 1 origin ci-screenshots && git reset --quiet --hard origin/ci-screenshots
+          done
+          exit 1
+
+      - name: Add or update the screenshots comment
+        if: ${{ steps.download.outcome == 'success' && env.SAME_REPO == 'true' }}
+        run: |
+          set -euo pipefail
+          MARKER='<!-- kadigaram-screenshots -->'
+          ID=$(gh api "repos/${{ github.repository }}/issues/$PR/comments?per_page=100" \
+            --jq "[.[] | select(.user.login == \"github-actions[bot]\" and (.body | startswith(\"$MARKER\")))][0].id // empty")
+          if [ -n "$ID" ]; then
+            gh api -X PATCH "repos/${{ github.repository }}/issues/comments/$ID" -F body=@"$RUNNER_TEMP/comment.md" > /dev/null
+            echo "Updated comment $ID"
+          else
+            gh api -X POST "repos/${{ github.repository }}/issues/$PR/comments" -F body=@"$RUNNER_TEMP/comment.md" > /dev/null
+            echo "Added a comment"
+          fi
+          echo "Screenshots are in a comment on [pull request #$PR](${{ github.server_url }}/${{ github.repository }}/pull/$PR)." >> "$GITHUB_STEP_SUMMARY"
