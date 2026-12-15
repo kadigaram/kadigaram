@@ -38,15 +38,34 @@ enum ScreenTest {
     static let deny = ["Don’t Allow", "Don't Allow"]
     static let allow = ["Allow While Using App", "Allow", "Allow Once"]
 
-    /// Opens the ••• menu and picks an item.
+    /// Opens the ••• menu and picks an item. A picker in the menu, such as Language, is labelled with its
+    /// current value too ("Language, English"), so the item is matched by how its label starts.
     @MainActor
     static func openMenu(_ app: XCUIApplication, item: String) {
         let menu = app.buttons["mainMenu"]
-        XCTAssertTrue(menu.waitForExistence(timeout: 10), "The menu button isn't on the dashboard")
+        require(menu, in: app, timeout: 10, "The menu button isn't on the dashboard")
         menu.tap()
-        let entry = app.buttons[item]
-        XCTAssertTrue(entry.waitForExistence(timeout: 5), "The menu has no \(item)")
+        let exact = app.buttons[item]
+        let entry = exact.waitForExistence(timeout: 3) ? exact : button(app, startingWith: item)
+        require(entry, in: app, "The menu has no \(item)")
         entry.tap()
+    }
+
+    /// Waits for `element`, and if it never shows, prints the screen's element tree to the test log
+    /// so the failure can be understood from the CI log alone, then fails the test.
+    @MainActor
+    static func require(_ element: XCUIElement, in app: XCUIApplication, timeout: TimeInterval = 5,
+                        _ message: String, file: StaticString = #filePath, line: UInt = #line) {
+        if element.waitForExistence(timeout: timeout) { return }
+        dump(app, because: message)
+        XCTFail(message, file: file, line: line)
+    }
+
+    /// Prints the app's element tree to the test log, marked so it is easy to find.
+    @MainActor
+    static func dump(_ app: XCUIApplication, because reason: String) {
+        let lines = app.debugDescription.split(separator: "\n").prefix(250)
+        print("UI-TREE-BEGIN \(reason)\n" + lines.joined(separator: "\n") + "\nUI-TREE-END")
     }
 
     /// The first button whose accessibility label starts with `prefix`. SwiftUI joins the texts inside a
