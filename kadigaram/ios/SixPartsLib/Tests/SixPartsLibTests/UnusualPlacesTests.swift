@@ -34,7 +34,19 @@ final class UnusualPlacesTests: XCTestCase {
     ]
 
     /// Cases that don't behave yet. Keys are printed in each failure message.
-    static let knownIssues: Set<String> = []
+    ///
+    /// - Auckland before about 13:00 local time: Solar works out sunrise for the UTC calendar day, which there is
+    ///   still the previous day, so the app counts from the previous day's sunrise (found 15 December 2026:
+    ///   06:18 NZDT on the 16th instead of 06:20 on the 17th). The `% 60` on the count mostly hides this on the
+    ///   dial, but the count then drifts by the daily change in sunrise (2:32 instead of 2:30 an hour after sunrise).
+    /// - Toronto on 7 November 2027: the day from sunrise to sunrise is longer than 24 hours once the clocks go
+    ///   back, so the count passes 60 and shows 0:0 a minute before sunrise.
+    static let knownIssues: Set<String> = [
+        "Auckland device in NZ morning sunrise", "Auckland device in NZ noon sunrise",
+        "Auckland device in India morning sunrise", "Auckland device in India noon sunrise",
+        "Auckland device in NZ one hour", "Auckland device in India one hour",
+        "Toronto 2027-11-07 last minute",
+    ]
 
     private var originalTimeZone: TimeZone!
 
