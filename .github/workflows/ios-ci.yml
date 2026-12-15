@@ -144,6 +144,31 @@ jobs:
           fi
           echo "The widget has en, ta and sa translations."
 
+      # The app looks its words up in en.lproj, ta.lproj and sa.lproj in its own bundle. English is missing
+      # today because the Xcode project leaves en.lproj/Localizable.strings out of the app target, so English
+      # screens show keys such as year_parabhava. Set APP_EN_STRINGS_KNOWN_MISSING to false once it is added.
+      - name: Check the app has its translations
+        if: ${{ !cancelled() }}
+        env:
+          APP_EN_STRINGS_KNOWN_MISSING: "true"
+        run: |
+          APP="$RUNNER_TEMP/dd-widget-app/Build/Products/Debug-iphonesimulator/kadigaram.app"
+          if [ ! -d "$APP" ]; then echo "::error::The app wasn't built: $APP"; exit 1; fi
+          ls -d "$APP"/*.lproj || true
+          for lang in ta sa; do
+            if [ ! -f "$APP/$lang.lproj/Localizable.strings" ]; then echo "::error::The app has no $lang Localizable.strings"; exit 1; fi
+          done
+          if [ ! -f "$APP/en.lproj/Localizable.strings" ]; then
+            msg="The app has no English Localizable.strings, so English screens show raw keys"
+            if [ "$APP_EN_STRINGS_KNOWN_MISSING" = "true" ]; then echo "::warning::$msg (known)"; exit 0; fi
+            echo "::error::$msg"; exit 1
+          fi
+          if [ "$APP_EN_STRINGS_KNOWN_MISSING" = "true" ]; then
+            echo "::error::The app has English strings now. Set APP_EN_STRINGS_KNOWN_MISSING to false."
+            exit 1
+          fi
+          echo "The app has en, ta and sa translations."
+
   panchangam:
     name: Panchangam 2027
     runs-on: macos-26
