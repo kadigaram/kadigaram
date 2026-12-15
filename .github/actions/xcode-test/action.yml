@@ -105,6 +105,8 @@ runs:
         mkdir -p "$OUT.raw" "$OUT"
         xcrun xcresulttool export attachments --path "$RESULT" --output-path "$OUT.raw"
         python3 "$GITHUB_ACTION_PATH/name_attachments.py" "$OUT.raw" "$OUT" >> "$GITHUB_STEP_SUMMARY"
+        # Each test's result (passed, failed, known issue), for the screenshot sheet and PR comment.
+        xcrun xcresulttool get test-results tests --path "$RESULT" > "$OUT/test-results.json" || rm -f "$OUT/test-results.json"
 
     - name: Upload screenshots
       if: ${{ !cancelled() && inputs.screenshots == 'true' }}

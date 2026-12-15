@@ -7,6 +7,9 @@ struct KadigaramApp: App {
     @StateObject private var theme = AppTheme.default()
     
     init() {
+        // Screen tests can ask for a clean start (Debug builds only).
+        UITestHooks.prepare()
+
         // Register background tasks
         BackgroundTaskManager.shared.registerBackgroundTasks()
         BackgroundTaskManager.shared.scheduleAlarmSyncTask()
