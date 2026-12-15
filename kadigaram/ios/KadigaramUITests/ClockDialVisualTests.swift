@@ -34,17 +34,8 @@ final class ClockDialVisualTests: XCTestCase {
         // Take screenshot for manual verification
         let screenshot = XCUIScreen.main.screenshot()
         let attachment = XCTAttachment(screenshot: screenshot)
+        attachment.name = "Main screen"
         attachment.lifetime = .keepAlways
         add(attachment)
-    }
-    
-    @MainActor
-    func testDarkModeAppearance() throws {
-        let app = XCUIApplication()
-        app.launchArguments.append("-ui_testing") // Pattern to mock if needed
-        app.launch()
-        
-        // This won't switch system dark mode unless we use specific test plans or launch arguments
-        // Assuming we rely on system settings or manual switching.
     }
 }
