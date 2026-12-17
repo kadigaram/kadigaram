@@ -169,7 +169,12 @@ public struct SixPartsLib {
         
         // Fail if we can't determine sunrise (e.g., polar regions or error)
         guard let sunrise = solar?.sunrise else {
+            #if DEBUG
+            // Debug builds only: the coordinates show where the user is.
+            print("📊 SixPartsLib.calculateDate() | Nazhigai \(nazhigai):\(vinazhigai) | RefDate: \(date) | Location: (\(location.latitude), \(location.longitude)) | ⚠️ FAILED: sunrise could not be calculated")
+            #else
             print("📊 SixPartsLib.calculateDate() | Nazhigai \(nazhigai):\(vinazhigai) | RefDate: \(date) | ⚠️ FAILED: sunrise could not be calculated")
+            #endif
             return nil
         }
         
@@ -183,7 +188,12 @@ public struct SixPartsLib {
         let result = sunrise.addingTimeInterval(secondsOffset)
         
         let formatter = ISO8601DateFormatter()
+        #if DEBUG
+        // Debug builds only: the coordinates show where the user is.
+        print("📊 SixPartsLib.calculateDate() | Nazhigai \(nazhigai):\(vinazhigai) | RefDate: \(date) | Location: (\(location.latitude), \(location.longitude)) | Sunrise: \(sunrise) | ✅ Result: \(formatter.string(from: result))")
+        #else
         print("📊 SixPartsLib.calculateDate() | Nazhigai \(nazhigai):\(vinazhigai) | RefDate: \(date) | Sunrise: \(sunrise) | ✅ Result: \(formatter.string(from: result))")
+        #endif
         
         return result
     }
