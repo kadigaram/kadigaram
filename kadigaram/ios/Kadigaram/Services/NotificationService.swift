@@ -64,8 +64,12 @@ public final class NotificationService: NSObject {
             return
         }
         
-        // Don't log the coordinates: they show where the user is.
+        #if DEBUG
+        // Debug builds only: the coordinates show where the user is.
+        print("📅 NotificationService: Scheduling \(enabledAlarms.count) alarms for \(days) days at location: \(location.latitude), \(location.longitude)")
+        #else
         print("📅 NotificationService: Scheduling \(enabledAlarms.count) alarms for \(days) days")
+        #endif
         
         let calendar = Calendar.current
         let today = Date()

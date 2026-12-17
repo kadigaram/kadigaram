@@ -212,9 +212,12 @@ jobs:
           set -o pipefail
           xcodebuild -version
           # A clean build into a fresh folder, so CodeQL sees every file compile.
+          # Release, so it checks the code that ships: logging kept behind
+          # #if DEBUG for development builds is left out.
           xcodebuild clean build \
             -project kadigaram.xcodeproj \
             -scheme kadigaram \
+            -configuration Release \
             -destination "generic/platform=iOS Simulator" \
             -derivedDataPath "$RUNNER_TEMP/dd-codeql" \
             CODE_SIGNING_ALLOWED=NO \
