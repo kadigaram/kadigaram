@@ -80,12 +80,14 @@ final class ScreenFlowTests: XCTestCase {
         let startKeys = ScreenTest.rawKeys(app)
         saveScreenshot("1 English")
 
-        let languages: [(menu: String, dialLabel: String, shot: String)] = [
-            ("Tamil (தமிழ்)", "நாழிகை : விநாழிகை", "2 Tamil"),
-            ("Sanskrit (संस्कृतम्)", "घटिका : विघटिका", "3 Sanskrit"),
-            ("English", "Nazhigai : Vinazhigai", "4 Back to English"),
+        // The test date is in Hemanta, so each language should name the season in its own words.
+        let startSeason = ScreenTest.shows(app, "Pre-winter")
+        let languages: [(menu: String, dialLabel: String, season: String, shot: String)] = [
+            ("Tamil (தமிழ்)", "நாழிகை : விநாழிகை", "ஹேமந்த", "2 Tamil"),
+            ("Sanskrit (संस्कृतम्)", "घटिका : विघटिका", "हेमन्त", "3 Sanskrit"),
+            ("English", "Nazhigai : Vinazhigai", "Pre-winter", "4 Back to English"),
         ]
-        var seen: [(menu: String, expected: String, dialLabel: String, keys: [String])] = []
+        var seen: [(menu: String, expected: String, dialLabel: String, keys: [String], season: String, seasonShown: Bool)] = []
         for language in languages {
             ScreenTest.chooseLanguage(app, language.menu)
             sleep(2)
@@ -93,27 +95,22 @@ final class ScreenFlowTests: XCTestCase {
             let dialLabel = app.staticTexts["nazhigaiLabel"].label
             let keys = ScreenTest.rawKeys(app)
             print("LANGUAGE \(language.menu): date line \(ScreenTest.dateLine(app)), dial label \(dialLabel), keys on screen \(keys)")
-            seen.append((language.menu, language.dialLabel, dialLabel, keys))
+            seen.append((language.menu, language.dialLabel, dialLabel, keys, language.season,
+                         ScreenTest.shows(app, language.season)))
         }
 
-        // The app bundle has no English Localizable.strings (the project leaves en.lproj out of the app
-        // target), so English screens show keys such as year_parabhava.
-        knownIssue("English text is missing from the app, so English screens show keys") {
-            XCTAssertEqual(startKeys, [], "The English screen shows keys")
-        }
+        XCTAssertEqual(startKeys, [], "The English screen shows keys")
+        XCTAssertTrue(startSeason, "The English screen doesn't name the season as Pre-winter")
         for entry in seen {
+            XCTAssertEqual(entry.keys, [], "The \(entry.menu) screen shows keys")
             if entry.menu == "English" {
                 XCTAssertEqual(entry.dialLabel, entry.expected)
-                knownIssue("English text is missing from the app, so English screens show keys") {
-                    XCTAssertEqual(entry.keys, [], "The English screen shows keys after switching back")
-                }
+                XCTAssertTrue(entry.seasonShown, "The English screen doesn't name the season as Pre-winter after switching back")
             } else {
-                // The season name (RituView) looks itself up in the phone's language, not the app's, and the
-                // app has no English strings, so it shows ritu_hemanta in every language.
-                let ritu = entry.keys.filter { $0.hasPrefix("ritu_") }
-                XCTAssertEqual(entry.keys.filter { !$0.hasPrefix("ritu_") }, [], "The \(entry.menu) screen shows keys")
-                knownIssue("the season name ignores the app's language and shows its key") {
-                    XCTAssertEqual(ritu, [], "The \(entry.menu) screen shows the season as \(ritu)")
+                // The season name (RituView) looks itself up in the phone's language, not the app's, so it
+                // stays in English after choosing Tamil or Sanskrit.
+                knownIssue("the season name ignores the app's language") {
+                    XCTAssertTrue(entry.seasonShown, "The \(entry.menu) screen doesn't name the season as \(entry.season)")
                 }
                 knownIssue("the dial's Nazhigai label keeps the language the app started with") {
                     XCTAssertEqual(entry.dialLabel, entry.expected, "The dial label is \(entry.dialLabel) after choosing \(entry.menu)")
