@@ -1,0 +1,86 @@
+name: Web test version
+
+# Tests and builds the web version in web/, and on master publishes it to GitHub Pages.
+# It also runs when the shared reference values, the app's translations or the Swift engine change,
+# because the web version reads the first two and is a port of the third.
+#
+# Publishing needs GitHub Pages turned on once: Settings > Pages > Build and deployment > Source:
+# "GitHub Actions". Until then the deploy job fails and the test job still runs.
+
+on:
+  push:
+    branches: [master]
+    paths:
+      - "web/**"
+      - "fixtures/**"
+      - "kadigaram/ios/Kadigaram/Resources/**"
+      - "kadigaram/ios/SixPartsLib/Sources/**"
+      - "kadigaram/ios/KadigaramCore/Sources/KadigaramCore/Engines/**"
+      - ".github/workflows/web.yml"
+  pull_request:
+    paths:
+      - "web/**"
+      - "fixtures/**"
+      - "kadigaram/ios/Kadigaram/Resources/**"
+      - "kadigaram/ios/SixPartsLib/Sources/**"
+      - "kadigaram/ios/KadigaramCore/Sources/KadigaramCore/Engines/**"
+      - ".github/workflows/web.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: web-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Web tests and build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: Install
+        run: npm ci
+
+      - name: Check the calculations against the reference panchangams
+        run: npm test
+
+      - name: Build the site
+        run: npm run build
+
+      - name: Keep the built site for the deploy job
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: web/dist
+
+  deploy:
+    name: Publish to GitHub Pages
+    needs: test
+    if: ${{ github.event_name != 'pull_request' && github.ref == 'refs/heads/master' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy
+        id: deployment
+        uses: actions/deploy-pages@v4

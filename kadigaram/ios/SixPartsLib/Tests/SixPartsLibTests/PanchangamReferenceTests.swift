@@ -5,32 +5,15 @@ import CoreLocation
 /// Compares the app's sunrise, tithi, nakshatra and Tamil date with a published panchangam,
 /// so a change that makes Kadigaram disagree with a family panchangam shows up in CI.
 ///
-/// Sources (all read on 2026-12-13):
-/// - Sunrise, tithi and nakshatra: Drik Panchang month pages (Lahiri ayanamsa), for
-///   Chennai (geoname-id 1264527) and Toronto (geoname-id 6167865), e.g.
-///   https://www.drikpanchang.com/panchang/month-panchang.html?geoname-id=1264527&date=15/07/2026
-///   The grid gives each day's sunrise (to the minute) and the tithi and nakshatra in force at that sunrise.
-/// - Sydney tithi and nakshatra: the Himalayan Academy panchangam for Sydney (www.gurudeva.org/panchang), as
-///   published in the 2026-27 Sydney PDF at
-///   https://minimela.org/wp-content/uploads/panchangam/2026-2027/world/sydney_australia.pdf . It covers
-///   May 2026 onwards and gives times in standard time (AEST), so 14 Oct is shifted by an hour for daylight saving.
-///   Drik Panchang's Sydney pages couldn't be read.
-/// - Sydney sunrise: US Naval Observatory, https://aa.usno.navy.mil/api/rstt/oneday (to the minute).
-/// - Sankranti dates: the same Drik Panchang month pages (for example Makara Sankranti on 14 Jan 2026 at 15:13 IST,
-///   Karka Sankranti on 16 Jul 2026, Tula on 17 Oct, Vrishchika on 16 Nov, all after Chennai's sunset).
-/// - Tamil month and day: ishvaram.com Tamil calendar for Chennai (Swiss Ephemeris, Lahiri), e.g.
-///   https://ishvaram.com/tamil-calendar/?month=2026-07 . These agree with Drik's Sankranti dates and the
-///   sunset rule (a Sankranti before sunset makes that day day 1; after sunset, the next day). Drik's Thai Pongal
-///   page also gives Thai 1 as 14 Jan 2026.
-///
-/// Every value was also cross-checked against the JPL DE421 ephemeris (Skyfield): all tithi and nakshatra values
-/// agree, and sunrise agrees within a minute.
+/// The reference values, their sources and conventions are in `fixtures/panchangam/reference-days.json`
+/// at the top of the repository. The web version's tests (web/test) read the same file, so both are held
+/// to the same published values. Add or correct a day there, not here.
 ///
 /// Conventions:
 /// - Tithi and nakshatra are compared at the published sunrise, the traditional convention for a day's panchangam.
 ///   Cases where a change falls within a few minutes of sunrise are left out, since they can't be decided reliably.
-/// - Sunrise is compared with a tolerance of 2 minutes, because the published value is rounded to the minute and the
-///   sunrise algorithm differs slightly from Drik Panchang's.
+/// - Sunrise is compared with the file's tolerance (2 minutes), because the published value is rounded to the minute
+///   and the sunrise algorithm differs slightly from Drik Panchang's.
 /// - The Tamil date is checked at 07:00 and 21:00 local time with the device time zone set to the place's zone,
 ///   since the Tamil date of a civil day should not change during the day.
 ///
@@ -39,33 +22,13 @@ import CoreLocation
 /// match, the test fails until that case is removed from the list. The list is empty today.
 final class PanchangamReferenceTests: XCTestCase {
 
-    // MARK: - Places
+    // MARK: - Reference values
 
     struct Place {
         let name: String
         let coordinate: CLLocationCoordinate2D
         let timeZone: TimeZone
     }
-
-    static let chennai = Place(
-        name: "Chennai",
-        coordinate: CLLocationCoordinate2D(latitude: 13.0827, longitude: 80.2707),
-        timeZone: TimeZone(identifier: "Asia/Kolkata")!
-    )
-
-    static let toronto = Place(
-        name: "Toronto",
-        coordinate: CLLocationCoordinate2D(latitude: 43.6532, longitude: -79.3832),
-        timeZone: TimeZone(identifier: "America/Toronto")!
-    )
-
-    static let sydney = Place(
-        name: "Sydney",
-        coordinate: CLLocationCoordinate2D(latitude: -33.8688, longitude: 151.2093),
-        timeZone: TimeZone(identifier: "Australia/Sydney")!
-    )
-
-    // MARK: - Reference values
 
     /// Tithi numbers: 1-15 Shukla Pratipada to Purnima, 16-29 Krishna Pratipada to Chaturdashi, 30 Amavasya.
     /// Nakshatra numbers: 1 Ashwini to 27 Revati.
@@ -82,121 +45,88 @@ final class PanchangamReferenceTests: XCTestCase {
         let tamilDay: Int?
         /// What the reference shows, for failure messages.
         let note: String
-
-        init(_ place: Place, _ date: String, sunrise: String, tithi: Int, nakshatra: Int,
-             tamil: (String, Int)? = nil, note: String) {
-            self.place = place
-            self.date = date
-            self.sunrise = sunrise
-            self.tithi = tithi
-            self.nakshatra = nakshatra
-            self.tamilMonth = tamil?.0
-            self.tamilDay = tamil?.1
-            self.note = note
-        }
     }
 
-    static let references: [DayReference] = [
-        // Chennai
-        DayReference(chennai, "2026-01-13", sunrise: "06:35", tithi: 25, nakshatra: 16, tamil: ("month_margazhi", 29),
-                     note: "Krishna Dashami, Vishakha"),
-        DayReference(chennai, "2026-01-14", sunrise: "06:35", tithi: 26, nakshatra: 17, tamil: ("month_thai", 1),
-                     note: "Krishna Ekadashi, Anuradha; Makara Sankranti 15:13, Thai 1 (Pongal)"),
-        DayReference(chennai, "2026-01-29", sunrise: "06:36", tithi: 11, nakshatra: 4, tamil: ("month_thai", 16),
-                     note: "Shukla Ekadashi, Rohini until 07:31"),
-        DayReference(chennai, "2026-02-10", sunrise: "06:33", tithi: 23, nakshatra: 16, tamil: ("month_thai", 28),
-                     note: "Krishna Ashtami (second day), Vishakha until 07:55"),
-        DayReference(chennai, "2026-02-13", sunrise: "06:32", tithi: 26, nakshatra: 19, tamil: ("month_masi", 1),
-                     note: "Krishna Ekadashi, Mula; Kumbha Sankranti, Masi 1"),
-        DayReference(chennai, "2026-03-19", sunrise: "06:14", tithi: 30, nakshatra: 26,
-                     note: "Amavasya until 06:52, Uttara Bhadrapada"),
-        DayReference(chennai, "2026-04-08", sunrise: "06:01", tithi: 21, nakshatra: 19, tamil: ("month_panguni", 25),
-                     note: "Krishna Shashthi, Mula (Jyeshtha ended before sunrise)"),
-        DayReference(chennai, "2026-04-14", sunrise: "05:57", tithi: 27, nakshatra: 24, tamil: ("month_chithirai", 1),
-                     note: "Krishna Dwadashi, Shatabhisha; Mesha Sankranti, Chithirai 1"),
-        DayReference(chennai, "2026-05-20", sunrise: "05:42", tithi: 4, nakshatra: 6,
-                     note: "Shukla Chaturthi, Ardra until 06:12"),
-        DayReference(chennai, "2026-05-27", sunrise: "05:42", tithi: 11, nakshatra: 13,
-                     note: "Shukla Ekadashi (second day), Hasta until 05:56"),
-        DayReference(chennai, "2026-07-16", sunrise: "05:50", tithi: 2, nakshatra: 9, tamil: ("month_aani", 32),
-                     note: "Shukla Dwitiya, Ashlesha; Karka Sankranti after sunset, Aani 32"),
-        DayReference(chennai, "2026-07-17", sunrise: "05:51", tithi: 3, nakshatra: 10, tamil: ("month_aadi", 1),
-                     note: "Shukla Tritiya, Magha; Aadi 1"),
-        DayReference(chennai, "2026-10-17", sunrise: "05:59", tithi: 7, nakshatra: 19, tamil: ("month_purattasi", 31),
-                     note: "Shukla Saptami, Mula; Tula Sankranti after sunset, Purattasi 31"),
-        DayReference(chennai, "2026-10-18", sunrise: "06:00", tithi: 7, nakshatra: 20, tamil: ("month_aippasi", 1),
-                     note: "Shukla Saptami (second day), Purva Ashadha; Aippasi 1"),
-        DayReference(chennai, "2026-11-16", sunrise: "06:08", tithi: 7, nakshatra: 22, tamil: ("month_aippasi", 30),
-                     note: "Shukla Saptami, Shravana; Vrishchika Sankranti after sunset, Aippasi 30"),
-        DayReference(chennai, "2026-11-17", sunrise: "06:09", tithi: 8, nakshatra: 23, tamil: ("month_karthigai", 1),
-                     note: "Shukla Ashtami, Dhanishtha; Karthigai 1"),
-        DayReference(chennai, "2026-11-18", sunrise: "06:09", tithi: 9, nakshatra: 24, tamil: ("month_karthigai", 2),
-                     note: "Shukla Navami, Shatabhisha"),
-        DayReference(chennai, "2026-12-14", sunrise: "06:23", tithi: 5, nakshatra: 22, tamil: ("month_karthigai", 28),
-                     note: "Shukla Panchami, Shravana until 09:12"),
-        DayReference(chennai, "2026-12-16", sunrise: "06:24", tithi: 7, nakshatra: 24, tamil: ("month_margazhi", 1),
-                     note: "Shukla Saptami, Shatabhisha; Dhanu Sankranti, Margazhi 1"),
+    /// The layout of fixtures/panchangam/reference-days.json.
+    private struct Fixture: Decodable {
+        struct FixturePlace: Decodable {
+            let latitude: Double
+            let longitude: Double
+            let timeZone: String
+        }
+        struct Day: Decodable {
+            struct Tamil: Decodable {
+                let month: String
+                let day: Int
+            }
+            let place: String
+            let date: String
+            let sunrise: String
+            let tithi: Int
+            let nakshatra: Int
+            let tamil: Tamil?
+            let note: String
+        }
+        let sunriseToleranceSeconds: Double
+        let places: [String: FixturePlace]
+        let days: [Day]
+    }
 
-        // Toronto
-        DayReference(toronto, "2026-04-01", sunrise: "06:59", tithi: 15, nakshatra: 13,
-                     note: "Purnima, Hasta"),
-        DayReference(toronto, "2026-04-13", sunrise: "06:38", tithi: 26, nakshatra: 24,
-                     note: "Krishna Ekadashi, Shatabhisha"),
-        DayReference(toronto, "2026-06-15", sunrise: "05:35", tithi: 1, nakshatra: 5,
-                     note: "Shukla Pratipada, Mrigashira until 09:38"),
-        DayReference(toronto, "2026-06-21", sunrise: "05:36", tithi: 7, nakshatra: 12,
-                     note: "Shukla Saptami (ends about 15 minutes after sunrise), Uttara Phalguni"),
-        DayReference(toronto, "2026-07-14", sunrise: "05:49", tithi: 1, nakshatra: 7,
-                     note: "Shukla Pratipada (Amavasya ended before sunrise), Punarvasu"),
-        DayReference(toronto, "2026-07-15", sunrise: "05:50", tithi: 2, nakshatra: 8,
-                     note: "Shukla Dwitiya, Pushya"),
-        DayReference(toronto, "2026-11-26", sunrise: "07:26", tithi: 18, nakshatra: 6,
-                     note: "Krishna Tritiya, Ardra"),
-        DayReference(toronto, "2026-12-13", sunrise: "07:43", tithi: 5, nakshatra: 22,
-                     note: "Shukla Panchami, Shravana"),
-        DayReference(toronto, "2026-12-27", sunrise: "07:50", tithi: 20, nakshatra: 10,
-                     note: "Krishna Panchami, Magha"),
+    /// The shared fixture, found from this file's own path, so it works on the simulator as well as the Mac.
+    static let fixtureURL = URL(fileURLWithPath: #filePath)
+        .deletingLastPathComponent()  // SixPartsLibTests
+        .deletingLastPathComponent()  // Tests
+        .deletingLastPathComponent()  // SixPartsLib
+        .deletingLastPathComponent()  // ios
+        .deletingLastPathComponent()  // kadigaram
+        .deletingLastPathComponent()  // repository root
+        .appendingPathComponent("fixtures/panchangam/reference-days.json")
 
-        // Sydney (southern hemisphere; 14 Oct is in daylight saving time)
-        DayReference(sydney, "2026-05-22", sunrise: "06:45", tithi: 6, nakshatra: 8,
-                     note: "Shukla Shashthi, Pushya until 07:21"),
-        DayReference(sydney, "2026-06-08", sunrise: "06:55", tithi: 22, nakshatra: 24,
-                     note: "Krishna Saptami until 07:59, Shatabhisha"),
-        DayReference(sydney, "2026-07-14", sunrise: "06:59", tithi: 30, nakshatra: 6,
-                     note: "Amavasya, Ardra until 07:15"),
-        DayReference(sydney, "2026-08-28", sunrise: "06:19", tithi: 15, nakshatra: 23,
-                     note: "Purnima, Dhanishtha until 06:47"),
-        DayReference(sydney, "2026-09-20", sunrise: "05:48", tithi: 9, nakshatra: 19,
-                     note: "Shukla Navami, Mula until 06:11"),
-        DayReference(sydney, "2026-10-14", sunrise: "06:16", tithi: 4, nakshatra: 16,
-                     note: "Shukla Chaturthi, Vishakha until 07:13 daylight time"),
-    ]
+    private static let loaded: Result<(references: [DayReference], tolerance: TimeInterval), Error> = Result {
+        let fixture = try JSONDecoder().decode(Fixture.self, from: Data(contentsOf: PanchangamReferenceTests.fixtureURL))
+        let references = try fixture.days.map { day -> DayReference in
+            guard let p = fixture.places[day.place], let zone = TimeZone(identifier: p.timeZone) else {
+                throw NSError(domain: "PanchangamReferenceTests", code: 1,
+                              userInfo: [NSLocalizedDescriptionKey: "Unknown place or time zone for \(day.place) \(day.date)"])
+            }
+            let place = Place(name: day.place, coordinate: CLLocationCoordinate2D(latitude: p.latitude, longitude: p.longitude),
+                              timeZone: zone)
+            return DayReference(place: place, date: day.date, sunrise: day.sunrise, tithi: day.tithi, nakshatra: day.nakshatra,
+                                tamilMonth: day.tamil?.month, tamilDay: day.tamil?.day, note: day.note)
+        }
+        return (references, fixture.sunriseToleranceSeconds)
+    }
+
+    /// Every reference day. Throws (failing the test) when the fixture can't be read.
+    static func references() throws -> [DayReference] {
+        let refs = try loaded.get().references
+        XCTAssertGreaterThan(refs.count, 30, "Expected the full list of reference days in \(fixtureURL.path)")
+        return refs
+    }
 
     /// Cases that don't match the reference today. Keys are "<place> <date> <check>".
     /// Remove a key once a fix makes that case match.
     static let knownMismatches: Set<String> = []
 
-    /// Sunrise tolerance in seconds.
-    static let sunriseTolerance: TimeInterval = 120
-
     // MARK: - Tests
 
-    func testSunriseMatchesPanchangam() {
-        for ref in Self.references {
+    func testSunriseMatchesPanchangam() throws {
+        let tolerance = try Self.loaded.get().tolerance
+        for ref in try Self.references() {
             let noon = localDate(ref.date, "12:00", in: ref.place)
             let expected = localDate(ref.date, ref.sunrise, in: ref.place)
             let vedicTime = SixPartsLib.calculateVedicTime(for: noon, location: ref.place.coordinate, timeZone: ref.place.timeZone)
             let difference = vedicTime.sunrise.timeIntervalSince(expected)
             let actual = timeString(vedicTime.sunrise, in: ref.place)
             report("sunrise", ref, expected: ref.sunrise, actual: "\(actual) (\(Int(difference.rounded()))s)")
-            check(key(ref, "sunrise"), abs(difference) <= Self.sunriseTolerance,
+            check(key(ref, "sunrise"), abs(difference) <= tolerance,
                   "\(ref.place.name) \(ref.date): sunrise \(actual), panchangam \(ref.sunrise) (off by \(Int(difference.rounded()))s)")
         }
     }
 
-    func testTithiAtSunriseMatchesPanchangam() {
+    func testTithiAtSunriseMatchesPanchangam() throws {
         let calculator = AstronomicalCalculator()
-        for ref in Self.references {
+        for ref in try Self.references() {
             let sunrise = localDate(ref.date, ref.sunrise, in: ref.place)
             let actual = calculator.calculateTithi(date: sunrise, location: ref.place.coordinate).number
             report("tithi", ref, expected: "\(ref.tithi)", actual: "\(actual)")
@@ -205,9 +135,9 @@ final class PanchangamReferenceTests: XCTestCase {
         }
     }
 
-    func testNakshatraAtSunriseMatchesPanchangam() {
+    func testNakshatraAtSunriseMatchesPanchangam() throws {
         let calculator = AstronomicalCalculator()
-        for ref in Self.references {
+        for ref in try Self.references() {
             let sunrise = localDate(ref.date, ref.sunrise, in: ref.place)
             let actual = calculator.calculateNakshatra(date: sunrise, location: ref.place.coordinate).number
             report("nakshatra", ref, expected: "\(ref.nakshatra)", actual: "\(actual)")
@@ -216,11 +146,11 @@ final class PanchangamReferenceTests: XCTestCase {
         }
     }
 
-    func testTamilDateMatchesPanchangam() {
+    func testTamilDateMatchesPanchangam() throws {
         let originalTimeZone = NSTimeZone.default
         defer { NSTimeZone.default = originalTimeZone }
 
-        for ref in Self.references {
+        for ref in try Self.references() {
             guard let month = ref.tamilMonth, let day = ref.tamilDay else { continue }
             // The Tamil calculator counts days with the device calendar, so act as a device in that place.
             NSTimeZone.default = ref.place.timeZone
@@ -236,9 +166,9 @@ final class PanchangamReferenceTests: XCTestCase {
     }
 
     /// Every known mismatch must name a real case, so a typo can't hide a failure.
-    func testKnownMismatchesNameRealCases() {
+    func testKnownMismatchesNameRealCases() throws {
         var keys = Set<String>()
-        for ref in Self.references {
+        for ref in try Self.references() {
             keys.insert(key(ref, "sunrise"))
             keys.insert(key(ref, "tithi"))
             keys.insert(key(ref, "nakshatra"))

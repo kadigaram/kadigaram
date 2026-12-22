@@ -1,9 +1,17 @@
 name: iOS build and test
 
+# Changes that touch only the web version run "Web test version" (web.yml) instead, so they
+# don't wait for macOS runners. Shared reference values in fixtures/ still run these jobs.
 on:
   push:
     branches: [master]
+    paths-ignore:
+      - "web/**"
+      - ".github/workflows/web.yml"
   pull_request:
+    paths-ignore:
+      - "web/**"
+      - ".github/workflows/web.yml"
   workflow_dispatch:
 
 permissions:
