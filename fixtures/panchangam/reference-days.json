@@ -1,0 +1,373 @@
+{
+  "about": "Published panchangam values that the iOS app (SixPartsLib PanchangamReferenceTests) and the web version (web/test) are both checked against. Change a value here and both test suites see it.",
+  "sources": [
+    "Sunrise, tithi and nakshatra for Chennai and Toronto: Drik Panchang month pages (Lahiri ayanamsa), read 2026-12-13, e.g. https://www.drikpanchang.com/panchang/month-panchang.html?geoname-id=1264527&date=15/07/2026 . The grid gives each day's sunrise to the minute and the tithi and nakshatra in force at that sunrise.",
+    "Sydney tithi and nakshatra: Himalayan Academy panchangam for Sydney (www.gurudeva.org/panchang), 2026-27 PDF at https://minimela.org/wp-content/uploads/panchangam/2026-2027/world/sydney_australia.pdf (times in AEST; 14 Oct shifted an hour for daylight saving).",
+    "Sydney sunrise: US Naval Observatory, https://aa.usno.navy.mil/api/rstt/oneday (to the minute).",
+    "Sankranti dates: the same Drik Panchang month pages.",
+    "Tamil month and day: ishvaram.com Tamil calendar for Chennai (Swiss Ephemeris, Lahiri), e.g. https://ishvaram.com/tamil-calendar/?month=2026-07 .",
+    "All values were cross-checked against the JPL DE421 ephemeris (Skyfield): tithi and nakshatra agree, sunrise within a minute."
+  ],
+  "conventions": [
+    "tithi: 1-15 Shukla Pratipada to Purnima, 16-29 Krishna Pratipada to Chaturdashi, 30 Amavasya. nakshatra: 1 Ashwini to 27 Revati.",
+    "Tithi and nakshatra are compared at the published sunrise (local time).",
+    "Sunrise is compared with the tolerance below, because the published value is rounded to the minute.",
+    "The Tamil date is checked at 07:00 and 21:00 local time, with the device time zone set to the place's zone."
+  ],
+  "sunriseToleranceSeconds": 120,
+  "places": {
+    "Chennai": {
+      "latitude": 13.0827,
+      "longitude": 80.2707,
+      "timeZone": "Asia/Kolkata"
+    },
+    "Toronto": {
+      "latitude": 43.6532,
+      "longitude": -79.3832,
+      "timeZone": "America/Toronto"
+    },
+    "Sydney": {
+      "latitude": -33.8688,
+      "longitude": 151.2093,
+      "timeZone": "Australia/Sydney"
+    }
+  },
+  "days": [
+    {
+      "place": "Chennai",
+      "date": "2026-01-13",
+      "sunrise": "06:35",
+      "tithi": 25,
+      "nakshatra": 16,
+      "tamil": {
+        "month": "month_margazhi",
+        "day": 29
+      },
+      "note": "Krishna Dashami, Vishakha"
+    },
+    {
+      "place": "Chennai",
+      "date": "2026-01-14",
+      "sunrise": "06:35",
+      "tithi": 26,
+      "nakshatra": 17,
+      "tamil": {
+        "month": "month_thai",
+        "day": 1
+      },
+      "note": "Krishna Ekadashi, Anuradha; Makara Sankranti 15:13, Thai 1 (Pongal)"
+    },
+    {
+      "place": "Chennai",
+      "date": "2026-01-29",
+      "sunrise": "06:36",
+      "tithi": 11,
+      "nakshatra": 4,
+      "tamil": {
+        "month": "month_thai",
+        "day": 16
+      },
+      "note": "Shukla Ekadashi, Rohini until 07:31"
+    },
+    {
+      "place": "Chennai",
+      "date": "2026-02-10",
+      "sunrise": "06:33",
+      "tithi": 23,
+      "nakshatra": 16,
+      "tamil": {
+        "month": "month_thai",
+        "day": 28
+      },
+      "note": "Krishna Ashtami (second day), Vishakha until 07:55"
+    },
+    {
+      "place": "Chennai",
+      "date": "2026-02-13",
+      "sunrise": "06:32",
+      "tithi": 26,
+      "nakshatra": 19,
+      "tamil": {
+        "month": "month_masi",
+        "day": 1
+      },
+      "note": "Krishna Ekadashi, Mula; Kumbha Sankranti, Masi 1"
+    },
+    {
+      "place": "Chennai",
+      "date": "2026-03-19",
+      "sunrise": "06:14",
+      "tithi": 30,
+      "nakshatra": 26,
+      "note": "Amavasya until 06:52, Uttara Bhadrapada"
+    },
+    {
+      "place": "Chennai",
+      "date": "2026-04-08",
+      "sunrise": "06:01",
+      "tithi": 21,
+      "nakshatra": 19,
+      "tamil": {
+        "month": "month_panguni",
+        "day": 25
+      },
+      "note": "Krishna Shashthi, Mula (Jyeshtha ended before sunrise)"
+    },
+    {
+      "place": "Chennai",
+      "date": "2026-04-14",
+      "sunrise": "05:57",
+      "tithi": 27,
+      "nakshatra": 24,
+      "tamil": {
+        "month": "month_chithirai",
+        "day": 1
+      },
+      "note": "Krishna Dwadashi, Shatabhisha; Mesha Sankranti, Chithirai 1"
+    },
+    {
+      "place": "Chennai",
+      "date": "2026-05-20",
+      "sunrise": "05:42",
+      "tithi": 4,
+      "nakshatra": 6,
+      "note": "Shukla Chaturthi, Ardra until 06:12"
+    },
+    {
+      "place": "Chennai",
+      "date": "2026-05-27",
+      "sunrise": "05:42",
+      "tithi": 11,
+      "nakshatra": 13,
+      "note": "Shukla Ekadashi (second day), Hasta until 05:56"
+    },
+    {
+      "place": "Chennai",
+      "date": "2026-07-16",
+      "sunrise": "05:50",
+      "tithi": 2,
+      "nakshatra": 9,
+      "tamil": {
+        "month": "month_aani",
+        "day": 32
+      },
+      "note": "Shukla Dwitiya, Ashlesha; Karka Sankranti after sunset, Aani 32"
+    },
+    {
+      "place": "Chennai",
+      "date": "2026-07-17",
+      "sunrise": "05:51",
+      "tithi": 3,
+      "nakshatra": 10,
+      "tamil": {
+        "month": "month_aadi",
+        "day": 1
+      },
+      "note": "Shukla Tritiya, Magha; Aadi 1"
+    },
+    {
+      "place": "Chennai",
+      "date": "2026-10-17",
+      "sunrise": "05:59",
+      "tithi": 7,
+      "nakshatra": 19,
+      "tamil": {
+        "month": "month_purattasi",
+        "day": 31
+      },
+      "note": "Shukla Saptami, Mula; Tula Sankranti after sunset, Purattasi 31"
+    },
+    {
+      "place": "Chennai",
+      "date": "2026-10-18",
+      "sunrise": "06:00",
+      "tithi": 7,
+      "nakshatra": 20,
+      "tamil": {
+        "month": "month_aippasi",
+        "day": 1
+      },
+      "note": "Shukla Saptami (second day), Purva Ashadha; Aippasi 1"
+    },
+    {
+      "place": "Chennai",
+      "date": "2026-11-16",
+      "sunrise": "06:08",
+      "tithi": 7,
+      "nakshatra": 22,
+      "tamil": {
+        "month": "month_aippasi",
+        "day": 30
+      },
+      "note": "Shukla Saptami, Shravana; Vrishchika Sankranti after sunset, Aippasi 30"
+    },
+    {
+      "place": "Chennai",
+      "date": "2026-11-17",
+      "sunrise": "06:09",
+      "tithi": 8,
+      "nakshatra": 23,
+      "tamil": {
+        "month": "month_karthigai",
+        "day": 1
+      },
+      "note": "Shukla Ashtami, Dhanishtha; Karthigai 1"
+    },
+    {
+      "place": "Chennai",
+      "date": "2026-11-18",
+      "sunrise": "06:09",
+      "tithi": 9,
+      "nakshatra": 24,
+      "tamil": {
+        "month": "month_karthigai",
+        "day": 2
+      },
+      "note": "Shukla Navami, Shatabhisha"
+    },
+    {
+      "place": "Chennai",
+      "date": "2026-12-14",
+      "sunrise": "06:23",
+      "tithi": 5,
+      "nakshatra": 22,
+      "tamil": {
+        "month": "month_karthigai",
+        "day": 28
+      },
+      "note": "Shukla Panchami, Shravana until 09:12"
+    },
+    {
+      "place": "Chennai",
+      "date": "2026-12-16",
+      "sunrise": "06:24",
+      "tithi": 7,
+      "nakshatra": 24,
+      "tamil": {
+        "month": "month_margazhi",
+        "day": 1
+      },
+      "note": "Shukla Saptami, Shatabhisha; Dhanu Sankranti, Margazhi 1"
+    },
+    {
+      "place": "Toronto",
+      "date": "2026-04-01",
+      "sunrise": "06:59",
+      "tithi": 15,
+      "nakshatra": 13,
+      "note": "Purnima, Hasta"
+    },
+    {
+      "place": "Toronto",
+      "date": "2026-04-13",
+      "sunrise": "06:38",
+      "tithi": 26,
+      "nakshatra": 24,
+      "note": "Krishna Ekadashi, Shatabhisha"
+    },
+    {
+      "place": "Toronto",
+      "date": "2026-06-15",
+      "sunrise": "05:35",
+      "tithi": 1,
+      "nakshatra": 5,
+      "note": "Shukla Pratipada, Mrigashira until 09:38"
+    },
+    {
+      "place": "Toronto",
+      "date": "2026-06-21",
+      "sunrise": "05:36",
+      "tithi": 7,
+      "nakshatra": 12,
+      "note": "Shukla Saptami (ends about 15 minutes after sunrise), Uttara Phalguni"
+    },
+    {
+      "place": "Toronto",
+      "date": "2026-07-14",
+      "sunrise": "05:49",
+      "tithi": 1,
+      "nakshatra": 7,
+      "note": "Shukla Pratipada (Amavasya ended before sunrise), Punarvasu"
+    },
+    {
+      "place": "Toronto",
+      "date": "2026-07-15",
+      "sunrise": "05:50",
+      "tithi": 2,
+      "nakshatra": 8,
+      "note": "Shukla Dwitiya, Pushya"
+    },
+    {
+      "place": "Toronto",
+      "date": "2026-11-26",
+      "sunrise": "07:26",
+      "tithi": 18,
+      "nakshatra": 6,
+      "note": "Krishna Tritiya, Ardra"
+    },
+    {
+      "place": "Toronto",
+      "date": "2026-12-13",
+      "sunrise": "07:43",
+      "tithi": 5,
+      "nakshatra": 22,
+      "note": "Shukla Panchami, Shravana"
+    },
+    {
+      "place": "Toronto",
+      "date": "2026-12-27",
+      "sunrise": "07:50",
+      "tithi": 20,
+      "nakshatra": 10,
+      "note": "Krishna Panchami, Magha"
+    },
+    {
+      "place": "Sydney",
+      "date": "2026-05-22",
+      "sunrise": "06:45",
+      "tithi": 6,
+      "nakshatra": 8,
+      "note": "Shukla Shashthi, Pushya until 07:21"
+    },
+    {
+      "place": "Sydney",
+      "date": "2026-06-08",
+      "sunrise": "06:55",
+      "tithi": 22,
+      "nakshatra": 24,
+      "note": "Krishna Saptami until 07:59, Shatabhisha"
+    },
+    {
+      "place": "Sydney",
+      "date": "2026-07-14",
+      "sunrise": "06:59",
+      "tithi": 30,
+      "nakshatra": 6,
+      "note": "Amavasya, Ardra until 07:15"
+    },
+    {
+      "place": "Sydney",
+      "date": "2026-08-28",
+      "sunrise": "06:19",
+      "tithi": 15,
+      "nakshatra": 23,
+      "note": "Purnima, Dhanishtha until 06:47"
+    },
+    {
+      "place": "Sydney",
+      "date": "2026-09-20",
+      "sunrise": "05:48",
+      "tithi": 9,
+      "nakshatra": 19,
+      "note": "Shukla Navami, Mula until 06:11"
+    },
+    {
+      "place": "Sydney",
+      "date": "2026-10-14",
+      "sunrise": "06:16",
+      "tithi": 4,
+      "nakshatra": 16,
+      "note": "Shukla Chaturthi, Vishakha until 07:13 daylight time"
+    }
+  ]
+}

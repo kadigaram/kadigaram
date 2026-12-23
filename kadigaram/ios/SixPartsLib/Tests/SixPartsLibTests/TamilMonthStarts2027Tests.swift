@@ -4,14 +4,9 @@ import CoreLocation
 
 /// Checks the first day of all twelve Tamil months of 2027 in Chennai against a published Tamil calendar.
 ///
-/// Sources (read on 2026-12-15):
-/// - Sankranti moments: Drik Panchang's 2027 Sankranti list, https://www.drikpanchang.com/sankranti/sankranti.html?year=2027
-///   (times in IST, which is the same instant everywhere in India).
-/// - Tamil dates: ishvaram.com's Tamil calendar for Chennai, for example https://ishvaram.com/tamil-calendar/?month=2027-06 .
-///   Its month pages give Thai 1 on 15 Jan, Chithirai 1 on 14 Apr, Aani 1 on 16 Jun, Aadi 1 on 17 Jul, Aavani 1 on 17 Aug and
-///   Margazhi 1 on 16 Dec, and the last days Margazhi 30, Panguni 30, Vaikasi 32, Aani 31, Aadi 31 and Karthigai 29.
-///   The other months follow from Drik's Sankranti times and the sunset rule, which those pages state: a Sankranti before
-///   Chennai's sunset makes that day day 1, after sunset the next day.
+/// The month starts and their sources (Drik Panchang's 2027 Sankranti list and ishvaram.com's Tamil calendar for
+/// Chennai) are in `fixtures/panchangam/tamil-month-starts-2027.json` at the top of the repository, which the web
+/// version's tests read too. A Sankranti before Chennai's sunset makes that day day 1, after sunset the next day.
 ///
 /// The closest case to the sunset rule is Aani: Mithuna Sankranti is at 19:00 IST on 15 June, about 25 minutes after
 /// Chennai's sunset, so Aani 1 is 16 June.
@@ -33,32 +28,40 @@ final class TamilMonthStarts2027Tests: XCTestCase {
         let note: String
     }
 
-    static let starts: [MonthStart] = [
-        MonthStart(dayOne: "2027-01-15", month: "month_thai", previousMonth: "month_margazhi", previousLastDay: 30,
-                   note: "Makara Sankranti 14 Jan 21:14, after sunset"),
-        MonthStart(dayOne: "2027-02-13", month: "month_masi", previousMonth: "month_thai", previousLastDay: 29,
-                   note: "Kumbha Sankranti 13 Feb 10:13"),
-        MonthStart(dayOne: "2027-03-15", month: "month_panguni", previousMonth: "month_masi", previousLastDay: 30,
-                   note: "Meena Sankranti 15 Mar 07:04"),
-        MonthStart(dayOne: "2027-04-14", month: "month_chithirai", previousMonth: "month_panguni", previousLastDay: 30,
-                   note: "Mesha Sankranti 14 Apr 15:33, Tamil New Year"),
-        MonthStart(dayOne: "2027-05-15", month: "month_vaigasi", previousMonth: "month_chithirai", previousLastDay: 31,
-                   note: "Vrishabha Sankranti 15 May 12:24"),
-        MonthStart(dayOne: "2027-06-16", month: "month_aani", previousMonth: "month_vaigasi", previousLastDay: 32,
-                   note: "Mithuna Sankranti 15 Jun 19:00, after sunset"),
-        MonthStart(dayOne: "2027-07-17", month: "month_aadi", previousMonth: "month_aani", previousLastDay: 31,
-                   note: "Karka Sankranti 17 Jul 05:52"),
-        MonthStart(dayOne: "2027-08-17", month: "month_aavani", previousMonth: "month_aadi", previousLastDay: 31,
-                   note: "Simha Sankranti 17 Aug 14:16"),
-        MonthStart(dayOne: "2027-09-17", month: "month_purattasi", previousMonth: "month_aavani", previousLastDay: 31,
-                   note: "Kanya Sankranti 17 Sep 14:14"),
-        MonthStart(dayOne: "2027-10-18", month: "month_aippasi", previousMonth: "month_purattasi", previousLastDay: 31,
-                   note: "Tula Sankranti 18 Oct 02:12"),
-        MonthStart(dayOne: "2027-11-17", month: "month_karthigai", previousMonth: "month_aippasi", previousLastDay: 30,
-                   note: "Vrishchika Sankranti 17 Nov 02:02"),
-        MonthStart(dayOne: "2027-12-16", month: "month_margazhi", previousMonth: "month_karthigai", previousLastDay: 29,
-                   note: "Dhanu Sankranti 16 Dec 16:42"),
-    ]
+    /// The layout of fixtures/panchangam/tamil-month-starts-2027.json.
+    private struct Fixture: Decodable {
+        struct Start: Decodable {
+            let dayOne: String
+            let month: String
+            let previousMonth: String
+            let previousLastDay: Int
+            let note: String
+        }
+        let monthStarts: [Start]
+    }
+
+    /// The shared fixture, found from this file's own path, so it works on the simulator as well as the Mac.
+    static let fixtureURL = URL(fileURLWithPath: #filePath)
+        .deletingLastPathComponent()  // SixPartsLibTests
+        .deletingLastPathComponent()  // Tests
+        .deletingLastPathComponent()  // SixPartsLib
+        .deletingLastPathComponent()  // ios
+        .deletingLastPathComponent()  // kadigaram
+        .deletingLastPathComponent()  // repository root
+        .appendingPathComponent("fixtures/panchangam/tamil-month-starts-2027.json")
+
+    private static let loaded: Result<[MonthStart], Error> = Result {
+        let fixture = try JSONDecoder().decode(Fixture.self, from: Data(contentsOf: TamilMonthStarts2027Tests.fixtureURL))
+        return fixture.monthStarts.map {
+            MonthStart(dayOne: $0.dayOne, month: $0.month, previousMonth: $0.previousMonth,
+                       previousLastDay: $0.previousLastDay, note: $0.note)
+        }
+    }
+
+    /// Every month start. Throws (failing the test) when the fixture can't be read.
+    static func starts() throws -> [MonthStart] {
+        try loaded.get()
+    }
 
     /// Cases that don't match the reference today, as "<date> <time>". Remove one once a fix makes it match.
     static let knownMismatches: Set<String> = []
@@ -77,9 +80,11 @@ final class TamilMonthStarts2027Tests: XCTestCase {
         super.tearDown()
     }
 
-    func testAllTwelveMonthStartsIn2027() {
-        XCTAssertEqual(Set(Self.starts.map(\.month)).count, 12, "Every Tamil month should be listed once")
-        for start in Self.starts {
+    func testAllTwelveMonthStartsIn2027() throws {
+        let starts = try Self.starts()
+        XCTAssertEqual(starts.count, 12, "Every Tamil month should be listed once")
+        XCTAssertEqual(Set(starts.map(\.month)).count, 12, "Every Tamil month should be listed once")
+        for start in starts {
             for time in ["07:00", "21:00"] {
                 let tamil = tamilDate(start.dayOne, time)
                 let key = "\(start.dayOne) \(time)"
@@ -90,8 +95,8 @@ final class TamilMonthStarts2027Tests: XCTestCase {
         }
     }
 
-    func testDayBeforeEachMonthStartIsLastDayOfPreviousMonth() {
-        for start in Self.starts {
+    func testDayBeforeEachMonthStartIsLastDayOfPreviousMonth() throws {
+        for start in try Self.starts() {
             let dayBefore = shift(start.dayOne, days: -1)
             let tamil = tamilDate(dayBefore, "12:00")
             let key = "\(dayBefore) 12:00"
@@ -101,9 +106,9 @@ final class TamilMonthStarts2027Tests: XCTestCase {
         }
     }
 
-    func testKnownMismatchesNameRealCases() {
+    func testKnownMismatchesNameRealCases() throws {
         var keys = Set<String>()
-        for start in Self.starts {
+        for start in try Self.starts() {
             keys.insert("\(start.dayOne) 07:00")
             keys.insert("\(start.dayOne) 21:00")
             keys.insert("\(shift(start.dayOne, days: -1)) 12:00")

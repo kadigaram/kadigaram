@@ -1,0 +1,102 @@
+{
+  "about": "First day of each Tamil month of 2027 in Chennai, and the last day of the month before. Checked by SixPartsLib TamilMonthStarts2027Tests and by web/test.",
+  "sources": [
+    "Sankranti moments: Drik Panchang's 2027 Sankranti list, https://www.drikpanchang.com/sankranti/sankranti.html?year=2027 (IST), read 2026-12-15.",
+    "Tamil dates: ishvaram.com Tamil calendar for Chennai, e.g. https://ishvaram.com/tamil-calendar/?month=2027-06 . Its month pages give Thai 1 on 15 Jan, Chithirai 1 on 14 Apr, Aani 1 on 16 Jun, Aadi 1 on 17 Jul, Aavani 1 on 17 Aug and Margazhi 1 on 16 Dec, and the last days Margazhi 30, Panguni 30, Vaikasi 32, Aani 31, Aadi 31 and Karthigai 29. The other months follow from Drik's Sankranti times and the sunset rule."
+  ],
+  "conventions": [
+    "Each day 1 is checked at 07:00 and 21:00 local time, and the day before at 12:00, with the device time zone set to the place's zone."
+  ],
+  "place": {
+    "name": "Chennai",
+    "latitude": 13.0827,
+    "longitude": 80.2707,
+    "timeZone": "Asia/Kolkata"
+  },
+  "monthStarts": [
+    {
+      "dayOne": "2027-01-15",
+      "month": "month_thai",
+      "previousMonth": "month_margazhi",
+      "previousLastDay": 30,
+      "note": "Makara Sankranti 14 Jan 21:14, after sunset"
+    },
+    {
+      "dayOne": "2027-02-13",
+      "month": "month_masi",
+      "previousMonth": "month_thai",
+      "previousLastDay": 29,
+      "note": "Kumbha Sankranti 13 Feb 10:13"
+    },
+    {
+      "dayOne": "2027-03-15",
+      "month": "month_panguni",
+      "previousMonth": "month_masi",
+      "previousLastDay": 30,
+      "note": "Meena Sankranti 15 Mar 07:04"
+    },
+    {
+      "dayOne": "2027-04-14",
+      "month": "month_chithirai",
+      "previousMonth": "month_panguni",
+      "previousLastDay": 30,
+      "note": "Mesha Sankranti 14 Apr 15:33, Tamil New Year"
+    },
+    {
+      "dayOne": "2027-05-15",
+      "month": "month_vaigasi",
+      "previousMonth": "month_chithirai",
+      "previousLastDay": 31,
+      "note": "Vrishabha Sankranti 15 May 12:24"
+    },
+    {
+      "dayOne": "2027-06-16",
+      "month": "month_aani",
+      "previousMonth": "month_vaigasi",
+      "previousLastDay": 32,
+      "note": "Mithuna Sankranti 15 Jun 19:00, after sunset"
+    },
+    {
+      "dayOne": "2027-07-17",
+      "month": "month_aadi",
+      "previousMonth": "month_aani",
+      "previousLastDay": 31,
+      "note": "Karka Sankranti 17 Jul 05:52"
+    },
+    {
+      "dayOne": "2027-08-17",
+      "month": "month_aavani",
+      "previousMonth": "month_aadi",
+      "previousLastDay": 31,
+      "note": "Simha Sankranti 17 Aug 14:16"
+    },
+    {
+      "dayOne": "2027-09-17",
+      "month": "month_purattasi",
+      "previousMonth": "month_aavani",
+      "previousLastDay": 31,
+      "note": "Kanya Sankranti 17 Sep 14:14"
+    },
+    {
+      "dayOne": "2027-10-18",
+      "month": "month_aippasi",
+      "previousMonth": "month_purattasi",
+      "previousLastDay": 31,
+      "note": "Tula Sankranti 18 Oct 02:12"
+    },
+    {
+      "dayOne": "2027-11-17",
+      "month": "month_karthigai",
+      "previousMonth": "month_aippasi",
+      "previousLastDay": 30,
+      "note": "Vrishchika Sankranti 17 Nov 02:02"
+    },
+    {
+      "dayOne": "2027-12-16",
+      "month": "month_margazhi",
+      "previousMonth": "month_karthigai",
+      "previousLastDay": 29,
+      "note": "Dhanu Sankranti 16 Dec 16:42"
+    }
+  ]
+}

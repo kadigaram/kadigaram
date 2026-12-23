@@ -87,6 +87,8 @@ Water clocks (*Jala Yantra*) in ancient India used a copper bowl with a small ho
 | **KadigaramWidget** | Home Screen Widget Extension |
 | **KadigaramCore** | Shared UI components and models |
 | **SixPartsLib** | Core astronomical calculation engine |
+| **web/** | Web test version: the same calculations in TypeScript, published to GitHub Pages ([web/README.md](web/README.md)) |
+| **fixtures/** | Published panchangam values that both the Swift tests and the web tests check against |
 
 ---
 
