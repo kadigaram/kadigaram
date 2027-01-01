@@ -38,7 +38,7 @@ jobs:
   test:
     name: Web tests and build
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     defaults:
       run:
         working-directory: web
@@ -60,10 +60,116 @@ jobs:
       - name: Build the site
         run: npm run build
 
+      # Pictures of each screen at phone and laptop sizes, in the same place and moment as the
+      # iOS screen tests, to compare with the app's screenshots. They are in the run's artifacts.
+      - name: Take pictures of the pages
+        run: |
+          npx playwright install --with-deps chromium
+          node scripts/screenshots.mjs "$RUNNER_TEMP/web-screenshots"
+
+      - name: Upload the pictures
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: web-screenshots
+          path: ${{ runner.temp }}/web-screenshots
+          if-no-files-found: warn
+
       - name: Keep the built site for the deploy job
         uses: actions/upload-pages-artifact@v3
         with:
           path: web/dist
+
+  # Shows the pictures on the pull request in one comment that is updated after each run, like the
+  # iOS screen tests do. The pictures are kept on the ci-screenshots branch under web-pr-<number>.
+  screenshots:
+    name: Web screenshots on the pull request
+    needs: test
+    if: ${{ !cancelled() && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      pull-requests: write
+    env:
+      PR: ${{ github.event.pull_request.number }}
+      SHA: ${{ github.event.pull_request.head.sha }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Download the pictures
+        uses: actions/download-artifact@v4
+        with:
+          name: web-screenshots
+          path: ${{ runner.temp }}/shots
+
+      - name: Make small copies and put them on the ci-screenshots branch
+        run: |
+          set -euo pipefail
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install --quiet pillow
+          mkdir -p "$RUNNER_TEMP/small"
+          "$RUNNER_TEMP/venv/bin/python" -I - "$RUNNER_TEMP/shots" "$RUNNER_TEMP/small" <<'PY'
+          import sys, pathlib
+          from PIL import Image
+          src, dst = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2])
+          for p in sorted(src.glob('*.png')):
+              im = Image.open(p).convert('RGB')
+              width = 390 if im.width < 1500 else 960
+              im = im.resize((width, round(im.height * width / im.width)), Image.LANCZOS)
+              im.save(dst / (p.stem + '.jpg'), quality=82, optimize=True)
+          PY
+          BRANCH_DIR="$RUNNER_TEMP/ci-screenshots"
+          git config --global user.name "github-actions[bot]"
+          git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          URL="https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}.git"
+          if git ls-remote --exit-code --heads "$URL" ci-screenshots > /dev/null; then
+            git clone --quiet --depth 1 --branch ci-screenshots "$URL" "$BRANCH_DIR"
+          else
+            git init --quiet -b ci-screenshots "$BRANCH_DIR"
+            git -C "$BRANCH_DIR" remote add origin "$URL"
+          fi
+          cd "$BRANCH_DIR"
+          for attempt in 1 2 3; do
+            rm -rf "web-pr-$PR"
+            mkdir -p "web-pr-$PR/${SHA:0:7}"
+            cp "$RUNNER_TEMP"/small/*.jpg "web-pr-$PR/${SHA:0:7}/"
+            git add -A
+            git commit --quiet -m "Web screenshots for pull request #$PR at ${SHA:0:7}" || { echo "Nothing new."; exit 0; }
+            if git push --quiet origin ci-screenshots; then exit 0; fi
+            git fetch --quiet --depth 1 origin ci-screenshots && git reset --quiet --hard origin/ci-screenshots
+          done
+          exit 1
+
+      - name: Add or update the screenshots comment
+        run: |
+          set -euo pipefail
+          MARKER='<!-- kadigaram-web-screenshots -->'
+          RAW="https://raw.githubusercontent.com/${{ github.repository }}/ci-screenshots/web-pr-$PR/${SHA:0:7}"
+          img() { echo "<img src=\"$RAW/$1.jpg\" width=\"$2\" alt=\"$1\">"; }
+          {
+            echo "$MARKER"
+            echo "### Web version screenshots"
+            echo "Chennai, 15 Jan 2027 09:00 IST, the same moment as the iOS screen tests. Commit ${SHA:0:7}."
+            echo
+            echo "| English | Tamil | Sanskrit | Dark |"
+            echo "|---|---|---|---|"
+            echo "| $(img phone-english 190) | $(img phone-tamil 190) | $(img phone-sanskrit 190) | $(img phone-dark 190) |"
+            echo
+            echo "| Menu | Settings | Details | Report | Help |"
+            echo "|---|---|---|---|---|"
+            echo "| $(img phone-menu 150) | $(img phone-settings 150) | $(img phone-details 150) | $(img phone-report 150) | $(img phone-help 150) |"
+            echo
+            echo "Small phone and laptop:"
+            echo
+            echo "$(img small-phone 180) $(img laptop 560)"
+          } > "$RUNNER_TEMP/comment.md"
+          ID=$(gh api "repos/${{ github.repository }}/issues/$PR/comments?per_page=100" \
+            --jq "[.[] | select(.user.login == \"github-actions[bot]\" and (.body | startswith(\"$MARKER\")))][0].id // empty")
+          if [ -n "$ID" ]; then
+            gh api -X PATCH "repos/${{ github.repository }}/issues/comments/$ID" -F body=@"$RUNNER_TEMP/comment.md" > /dev/null
+          else
+            gh api -X POST "repos/${{ github.repository }}/issues/$PR/comments" -F body=@"$RUNNER_TEMP/comment.md" > /dev/null
+          fi
 
   deploy:
     name: Publish to GitHub Pages

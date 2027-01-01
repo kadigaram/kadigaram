@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
-// Loads the page script in a simulated browser and checks it shows a Panchangam, follows the date
-// inputs, switches language and fills in the report link.
+// Loads the page script in a simulated browser and checks that it shows the app's dashboard,
+// follows the date inputs, switches language and fills in the report link.
 
 import { beforeAll, describe, expect, it } from 'vitest'
 
@@ -12,29 +12,38 @@ beforeAll(async () => {
 })
 
 const text = (s: string) => document.querySelector(s)?.textContent ?? ''
+const click = (s: string) => (document.querySelector(s) as HTMLElement).click()
 
 describe('page', () => {
-  it('shows the Panchangam for the place and date in the link', () => {
-    expect(text('#place-name')).toContain('Chennai')
-    expect(text('.dateline')).toContain('Thai 1')
-    expect(text('#result')).toContain('Ekadhasi')
-    expect(text('#result')).toContain('Anuradha')
-    expect(text('.count')).toMatch(/^\d\d : \d\d$/)
+  it('shows the dashboard for the place and date in the link', () => {
+    expect(text('#vedic-line')).toBe('Viswavasu • Thai 1 • Ekadhasi')
+    expect(text('#nakshatra')).toBe('Anuradha')
+    expect(text('#ritu')).toBe('Pre-winter')
+    expect(text('.nazhigai-value')).toMatch(/^\d\d : \d\d$/)
+    expect(text('.nazhigai-label')).toBe('Nazhigai : Vinazhigai')
+    expect(document.querySelectorAll('.dial-labels span').length).toBe(12)
+    expect(text('#badge')).toContain('Chennai')
+    expect(text('#details-list')).toContain('Ekadhasi')
     expect((document.querySelector('#date') as HTMLInputElement).value).toBe('2026-01-14')
   })
 
-  it('moves to the next day', () => {
-    ;(document.querySelector('#next') as HTMLButtonElement).click()
+  it('counts the clock labels from sunrise every two hours', () => {
+    const labels = [...document.querySelectorAll('.dial-labels span')].map((s) => s.textContent)
+    expect(labels[0]).toBe('06:35')
+    expect(labels[1]).toBe('08:35')
+  })
+
+  it('moves to the next day from Settings', () => {
+    click('#next')
     expect((document.querySelector('#date') as HTMLInputElement).value).toBe('2026-01-15')
-    expect(text('.dateline')).toContain('Thai 2')
+    expect(text('#vedic-line')).toContain('Thai 2')
   })
 
   it('fills in a GitHub issue link with the place and what the page showed', () => {
     const note = document.querySelector('#note') as HTMLTextAreaElement
     note.value = 'My panchangam says Thai 3'
     note.dispatchEvent(new Event('input'))
-    const href = (document.querySelector('#gh') as HTMLAnchorElement).href
-    const url = new URL(href)
+    const url = new URL((document.querySelector('#gh') as HTMLAnchorElement).href)
     expect(url.origin + url.pathname).toBe('https://github.com/kadigaram/kadigaram/issues/new')
     const body = url.searchParams.get('body') ?? ''
     expect(body).toContain('My panchangam says Thai 3')
@@ -43,12 +52,11 @@ describe('page', () => {
     expect(url.searchParams.get('title')).toContain('Chennai 2026-01-15')
   })
 
-  it('switches to Tamil using the app words', () => {
-    const select = document.querySelector('#lang') as HTMLSelectElement
-    select.value = 'ta'
-    select.dispatchEvent(new Event('change'))
+  it('switches to Tamil from the menu using the app words', () => {
+    click('#menu-button')
+    click('[data-lang="ta"]')
     expect(document.documentElement.lang).toBe('ta')
-    expect(text('.dateline')).toContain('தை 2')
-    expect(text('.label')).toBe('நாழிகை : விநாழிகை')
+    expect(text('#vedic-line')).toContain('தை 2')
+    expect(text('.nazhigai-label')).toBe('நாழிகை : விநாழிகை')
   })
 })

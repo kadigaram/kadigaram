@@ -123,6 +123,18 @@ const UI = {
     ta: 'ஒருமுறை திறந்த பின் இணையம் இல்லாமலும் இயங்கும். இடத் தேடலுக்கு இணையம் தேவை.',
     sa: 'एकवारम् उद्घाटितं चेत् अन्तर्जालं विना अपि कार्यं करोति। स्थानान्वेषणाय अन्तर्जालम् आवश्यकम्।',
   },
+  settings: { en: 'Settings', ta: 'அமைப்புகள்', sa: 'विन्यासाः' },
+  locationSettings: { en: 'Location Settings', ta: 'இருப்பிட அமைப்புகள்', sa: 'स्थानविन्यासाः' },
+  testDateTime: { en: 'Date and time (test version)', ta: 'தேதி, நேரம் (சோதனைப் பதிப்பு)', sa: 'दिनाङ्कः समयश्च (परीक्षणम्)' },
+  about: { en: 'About', ta: 'பற்றி', sa: 'विषये' },
+  version: { en: 'Version', ta: 'பதிப்பு', sa: 'संस्करणम्' },
+  privacyPolicy: { en: 'Privacy Policy', ta: 'தனியுரிமைக் கொள்கை', sa: 'गोपनीयतानीतिः' },
+  details: { en: 'Details', ta: 'விவரங்கள்', sa: 'विवरणम्' },
+  help: { en: 'Help', ta: 'உதவி', sa: 'साहाय्यम्' },
+  done: { en: 'Done', ta: 'முடிந்தது', sa: 'समाप्तम्' },
+  menu: { en: 'Menu', ta: 'பட்டியல்', sa: 'सूची' },
+  testBadge: { en: 'Test version', ta: 'சோதனைப் பதிப்பு', sa: 'परीक्षणसंस्करणम्' },
+  followingNow: { en: 'Showing the time now', ta: 'இப்போதைய நேரம்', sa: 'इदानीन्तनः समयः' },
   placeSearchCredit: { en: 'Place search by Open-Meteo', ta: 'இடத் தேடல்: Open-Meteo', sa: 'स्थानान्वेषणम्: Open-Meteo' },
 } as const
 
