@@ -4,18 +4,22 @@
 // It changes files in dist/ while it runs and puts them back.
 
 import { chromium, devices, webkit } from 'playwright'
-import { spawn } from 'node:child_process'
 import { readFileSync, writeFileSync } from 'node:fs'
+import { createServer } from 'node:http'
 
 const dist = new URL('../dist/', import.meta.url)
-const server = spawn('npx', ['vite', 'preview', '--port', '4174', '--strictPort'], { stdio: 'inherit' })
-const base = 'http://localhost:4174/'
-for (let i = 0; i < 50; i++) {
+const types = { html: 'text/html', js: 'text/javascript', css: 'text/css', webmanifest: 'application/manifest+json', png: 'image/png' }
+const server = createServer((request, response) => {
+  const path = new URL(request.url, 'http://localhost').pathname.slice(1) || 'index.html'
   try {
-    if ((await fetch(base)).ok) break
-  } catch {}
-  await new Promise((r) => setTimeout(r, 200))
-}
+    const body = readFileSync(new URL(path, dist))
+    response.writeHead(200, { 'Content-Type': types[path.split('.').pop()] ?? 'application/octet-stream' }).end(body)
+  } catch {
+    response.writeHead(404).end()
+  }
+})
+await new Promise((resolve) => server.listen(0, 'localhost', resolve))
+const base = `http://localhost:${server.address().port}/`
 
 const query = '?lat=13.0827&lon=80.2707&tz=Asia%2FKolkata&name=Chennai&date=2027-01-15&time=09:00&lang=en'
 const check = (ok, what) => {
@@ -108,5 +112,6 @@ try {
   await checkTaps(chromium, 'Android (Chromium)', 'Pixel 7')
   await checkUpdates()
 } finally {
-  server.kill()
+  server.closeAllConnections()
+  server.close()
 }
