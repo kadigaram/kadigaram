@@ -36,6 +36,10 @@
 "tithi_pournami" = "பௌர்ணமி";
 "tithi_amavasai" = "அமாவாசை";
 
+/* The half of the moon, shown in brackets after the tithi */
+"paksha_letter_shukla" = "சு";
+"paksha_letter_krishna" = "கி";
+
 /* Year names  */
 /* Samvatsaras (60 Years) - Tamil */
 "year_prabhava" = "பிரபவ";

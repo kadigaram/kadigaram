@@ -35,13 +35,13 @@ struct DualDateHeader: View {
                 
                 // Use Tamil date if available, otherwise fall back to Vedic month/day
                 if let tamil = tamilDate {
-                    Text("\(bhashaEngine.localizedString(vedicDate.samvatsara)) • \(bhashaEngine.localizedString(tamil.monthName)) \(tamil.dayNumber) • \(bhashaEngine.localizedString(vedicDate.tithi))")
+                    Text("\(bhashaEngine.localizedString(vedicDate.samvatsara)) • \(bhashaEngine.localizedString(tamil.monthName)) \(tamil.dayNumber) • \(bhashaEngine.tithiWithPaksha(vedicDate.tithi, vedicDate.paksha))")
                         .font(.headline)
                         .foregroundColor(theme.secondaryForegroundColor)
                         .multilineTextAlignment(.center)
                         .accessibilityIdentifier("vedicDateLine")
                 } else {
-                    Text("\(bhashaEngine.localizedString(vedicDate.samvatsara)) • \(bhashaEngine.localizedString(vedicDate.maasa)) \(vedicDate.day) • \(bhashaEngine.localizedString(vedicDate.tithi))")
+                    Text("\(bhashaEngine.localizedString(vedicDate.samvatsara)) • \(bhashaEngine.localizedString(vedicDate.maasa)) \(vedicDate.day) • \(bhashaEngine.tithiWithPaksha(vedicDate.tithi, vedicDate.paksha))")
                         .font(.headline)
                         .foregroundColor(theme.secondaryForegroundColor)
                         .multilineTextAlignment(.center)

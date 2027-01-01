@@ -82,12 +82,12 @@ final class ScreenFlowTests: XCTestCase {
 
         // The test date is in Hemanta, so each language should name the season in its own words.
         let startSeason = ScreenTest.shows(app, "Pre-winter")
-        let languages: [(menu: String, dialLabel: String, elapsed: String, season: String, shot: String)] = [
-            ("Tamil (தமிழ்)", "நாழிகை : விநாழிகை", "உதயத்திலிருந்து கழிந்த நேரம்", "ஹேமந்த", "2 Tamil"),
-            ("Sanskrit (संस्कृतम्)", "घटिका : विघटिका", "सूर्योदयात् गतः समयः", "हेमन्त", "3 Sanskrit"),
-            ("English", "Nazhigai : Vinazhigai", "Elapsed time since sunrise", "Pre-winter", "4 Back to English"),
+        let languages: [(menu: String, dialLabel: String, elapsed: String, season: String, pakshaLetter: String, shot: String)] = [
+            ("Tamil (தமிழ்)", "நாழிகை : விநாழிகை", "உதயத்திலிருந்து கழிந்த நேரம்", "ஹேமந்த", "(சு)", "2 Tamil"),
+            ("Sanskrit (संस्कृतम्)", "घटिका : विघटिका", "सूर्योदयात् गतः समयः", "हेमन्त", "(शु)", "3 Sanskrit"),
+            ("English", "Nazhigai : Vinazhigai", "Elapsed time since sunrise", "Pre-winter", "(S)", "4 Back to English"),
         ]
-        var seen: [(menu: String, expected: String, dialLabel: String, expectedElapsed: String, elapsed: String, keys: [String], season: String, seasonShown: Bool)] = []
+        var seen: [(menu: String, expected: String, dialLabel: String, expectedElapsed: String, elapsed: String, keys: [String], season: String, seasonShown: Bool, pakshaLetter: String, dateLine: String)] = []
         for language in languages {
             ScreenTest.chooseLanguage(app, language.menu)
             sleep(2)
@@ -97,7 +97,7 @@ final class ScreenFlowTests: XCTestCase {
             let keys = ScreenTest.rawKeys(app)
             print("LANGUAGE \(language.menu): date line \(ScreenTest.dateLine(app)), dial label \(dialLabel), running time \(elapsed), keys on screen \(keys)")
             seen.append((language.menu, language.dialLabel, dialLabel, language.elapsed, elapsed, keys, language.season,
-                         ScreenTest.shows(app, language.season)))
+                         ScreenTest.shows(app, language.season), language.pakshaLetter, ScreenTest.dateLine(app)))
         }
 
         XCTAssertEqual(startKeys, [], "The English screen shows keys")
@@ -106,6 +106,8 @@ final class ScreenFlowTests: XCTestCase {
             XCTAssertEqual(entry.keys, [], "The \(entry.menu) screen shows keys")
             XCTAssertEqual(entry.dialLabel, entry.expected, "The dial label is \(entry.dialLabel) after choosing \(entry.menu)")
             XCTAssertTrue(entry.elapsed.hasPrefix(entry.expectedElapsed), "The running time is described as \(entry.elapsed) after choosing \(entry.menu)")
+            // The test date is a Sapthami in Shukla paksha.
+            XCTAssertTrue(entry.dateLine.hasSuffix(entry.pakshaLetter), "The date line is \(entry.dateLine) after choosing \(entry.menu)")
             if entry.menu == "English" {
                 XCTAssertTrue(entry.seasonShown, "The English screen doesn't name the season as Pre-winter after switching back")
             } else {
