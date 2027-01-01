@@ -102,6 +102,14 @@ final class ClockDialViewModel: ObservableObject {
         return String(format: "%02d:%02d:%02d", h, m, s)
     }
     
+    /// The current time as hh:mm:ss on a 24-hour clock, in the same time zone as the labels round the dial
+    var currentTimeText: String {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.dateFormat = "HH:mm:ss"
+        return formatter.string(from: currentTime)
+    }
+
     /// Update with new VedicTime data
     func updateVedicTime(_ time: VedicTime, date: VedicDate? = nil) {
         self.vedicTime = time

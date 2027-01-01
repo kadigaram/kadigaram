@@ -18,14 +18,28 @@ export interface DialState {
   /** Time zone used for the 2-hourly labels (the phone's zone in the app). */
   timeZone: string
   nazhigaiLabel: string
+  /** Tooltip of the running time, such as "Elapsed time since sunrise". */
+  elapsedLabel: string
+  /** Start of the moving sun's tooltip, such as "Current time"; the time follows it. */
+  currentTimeLabel: string
 }
+
+/** The parts of the dial that have a tooltip. */
+type TipTarget = 'elapsed' | 'sun'
+
+/** A tooltip opened by a tap closes by itself after this long, as in the app. */
+const TIP_MS = 6000
 
 export class Dial {
   readonly element: HTMLDivElement
   private canvas: HTMLCanvasElement
   private labels: HTMLDivElement
-  private sphere: HTMLDivElement
+  private sphere: HTMLButtonElement
   private center: HTMLDivElement
+  private since: HTMLButtonElement
+  private tip: HTMLDivElement
+  private openTip: TipTarget | null = null
+  private tipTimer: ReturnType<typeof setTimeout> | undefined
   private width = 0
   private lastLabelKey = ''
 
@@ -33,11 +47,22 @@ export class Dial {
     this.element = document.createElement('div')
     this.element.className = 'dial'
     this.element.innerHTML = `<canvas aria-hidden="true"></canvas><div class="dial-labels" aria-hidden="true"></div>
-      <div class="dial-sphere" aria-hidden="true"></div><div class="dial-center"></div>`
+      <div class="dial-center"><div class="dial-reading"></div><button class="since" type="button"></button></div>
+      <button class="dial-sphere" type="button"></button><div class="dial-tip" role="tooltip" hidden></div>`
     this.canvas = this.element.querySelector('canvas')!
     this.labels = this.element.querySelector('.dial-labels')!
     this.sphere = this.element.querySelector('.dial-sphere')!
-    this.center = this.element.querySelector('.dial-center')!
+    this.center = this.element.querySelector('.dial-reading')!
+    this.since = this.element.querySelector('.since')!
+    this.tip = this.element.querySelector('.dial-tip')!
+    this.addTip(this.since, 'elapsed')
+    this.addTip(this.sphere, 'sun')
+    document.addEventListener('pointerdown', (e) => {
+      if (e.target !== this.since && e.target !== this.sphere) this.showTip(null)
+    })
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') this.showTip(null)
+    })
     if (typeof ResizeObserver === 'function') new ResizeObserver(() => this.resize()).observe(this.element)
     else window.addEventListener('resize', () => this.resize())
   }
@@ -50,6 +75,55 @@ export class Dial {
     this.drawBackground()
     this.lastLabelKey = ''
     if (this.state) this.update(this.state)
+  }
+
+  /** A mouse shows the tooltip while it is over the button. A tap, or Enter on a keyboard, opens and closes it. */
+  private addTip(button: HTMLButtonElement, target: TipTarget) {
+    button.addEventListener('pointerenter', (e) => {
+      if (e.pointerType === 'mouse') this.showTip(target)
+    })
+    button.addEventListener('pointerleave', (e) => {
+      if (e.pointerType === 'mouse') this.showTip(null)
+    })
+    button.addEventListener('click', (e) => {
+      if ((e as PointerEvent).pointerType === 'mouse') return
+      this.showTip(this.openTip === target ? null : target)
+      if (this.openTip) this.tipTimer = setTimeout(() => this.showTip(null), TIP_MS)
+    })
+  }
+
+  private showTip(target: TipTarget | null) {
+    clearTimeout(this.tipTimer)
+    this.openTip = target
+    this.placeTip()
+  }
+
+  /** Puts the open tooltip under the running time, or beside the sun on its side nearer the dial's middle. */
+  private placeTip() {
+    const state = this.state
+    this.tip.hidden = !this.openTip || !state
+    if (!this.openTip || !state) return
+    const w = this.width || 300
+    let x = 0
+    let y = 0
+    let below = true
+    if (this.openTip === 'sun') {
+      const angle = (dialAngle(state.vedicTime) * Math.PI) / 180
+      x = 0.475 * w * Math.sin(angle)
+      y = -0.475 * w * Math.cos(angle)
+      below = y <= 0
+      y += (below ? 1 : -1) * 0.05 * w
+      this.tip.textContent = `${state.currentTimeLabel} ${clockTime(state.instant, state.timeZone)}`
+    } else {
+      y = this.since.offsetTop + this.since.offsetHeight - w / 2
+      this.tip.textContent = state.elapsedLabel
+    }
+    // Keeps the whole tooltip on a narrow phone; the arrow still points at the sun.
+    const left = Math.max(-0.28 * w, Math.min(0.28 * w, x))
+    this.tip.classList.toggle('above', !below)
+    this.tip.style.setProperty('--x', `${left}px`)
+    this.tip.style.setProperty('--y', `${y}px`)
+    this.tip.style.setProperty('--arrow', `${x - left}px`)
   }
 
   /** ClockDialBackground: the Sudarshana Chakra behind the copper dial. Redrawn only on resize. */
@@ -128,9 +202,7 @@ export class Dial {
   update(state: DialState) {
     this.state = state
     const vt = state.vedicTime
-    // ClockDialViewModel.nazhigaiAngle
-    const angle = vt.progressIndicatorAngle > 0 ? vt.progressIndicatorAngle : vt.percentElapsed * 360
-    this.sphere.style.setProperty('--angle', `${angle}deg`)
+    this.sphere.style.setProperty('--angle', `${dialAngle(vt)}deg`)
     this.sphere.style.setProperty('--sphere-color', vt.isDaytime ? INDICATOR : NIGHT_GRAY)
 
     // ClockDialViewModel.calculateTimeLabels: every 2 hours from sunrise, in the phone's time zone.
@@ -161,9 +233,24 @@ export class Dial {
       <span class="sun">${sunSvg(w * 0.1)}</span>
       ${state.ayana === 'dakshinayanam' ? `<span class="ayana" title="Dakshinayanam">${arrowSvg('down', w * 0.045)}</span>` : ''}
       <span class="nazhigai-value">${two(vt.nazhigai)} : ${two(vt.vinazhigai)}</span>
-      <span class="nazhigai-label">${escapeHtml(state.nazhigaiLabel)}</span>
-      <span class="since">${since}</span>`
+      <span class="nazhigai-label">${escapeHtml(state.nazhigaiLabel)}</span>`
+    this.since.textContent = since
+    this.since.setAttribute('aria-label', `${state.elapsedLabel} ${since}`)
+    this.sphere.setAttribute('aria-label', `${state.currentTimeLabel} ${clockTime(state.instant, state.timeZone)}`)
+    this.placeTip()
   }
+}
+
+/** ClockDialViewModel.nazhigaiAngle */
+function dialAngle(vt: VedicTime): number {
+  return vt.progressIndicatorAngle > 0 ? vt.progressIndicatorAngle : vt.percentElapsed * 360
+}
+
+/** hh:mm:ss on a 24-hour clock, in the same time zone as the labels round the dial. */
+function clockTime(instant: number, timeZone: string): string {
+  return new Intl.DateTimeFormat('en-GB', {
+    timeZone, hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23',
+  }).format(instant)
 }
 
 function escapeHtml(s: string): string {

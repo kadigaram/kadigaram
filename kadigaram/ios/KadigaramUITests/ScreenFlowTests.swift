@@ -82,20 +82,21 @@ final class ScreenFlowTests: XCTestCase {
 
         // The test date is in Hemanta, so each language should name the season in its own words.
         let startSeason = ScreenTest.shows(app, "Pre-winter")
-        let languages: [(menu: String, dialLabel: String, season: String, shot: String)] = [
-            ("Tamil (தமிழ்)", "நாழிகை : விநாழிகை", "ஹேமந்த", "2 Tamil"),
-            ("Sanskrit (संस्कृतम्)", "घटिका : विघटिका", "हेमन्त", "3 Sanskrit"),
-            ("English", "Nazhigai : Vinazhigai", "Pre-winter", "4 Back to English"),
+        let languages: [(menu: String, dialLabel: String, elapsed: String, season: String, shot: String)] = [
+            ("Tamil (தமிழ்)", "நாழிகை : விநாழிகை", "உதயத்திலிருந்து கழிந்த நேரம்", "ஹேமந்த", "2 Tamil"),
+            ("Sanskrit (संस्कृतम्)", "घटिका : विघटिका", "सूर्योदयात् गतः समयः", "हेमन्त", "3 Sanskrit"),
+            ("English", "Nazhigai : Vinazhigai", "Elapsed time since sunrise", "Pre-winter", "4 Back to English"),
         ]
-        var seen: [(menu: String, expected: String, dialLabel: String, keys: [String], season: String, seasonShown: Bool)] = []
+        var seen: [(menu: String, expected: String, dialLabel: String, expectedElapsed: String, elapsed: String, keys: [String], season: String, seasonShown: Bool)] = []
         for language in languages {
             ScreenTest.chooseLanguage(app, language.menu)
             sleep(2)
             saveScreenshot(language.shot)
             let dialLabel = app.staticTexts["nazhigaiLabel"].label
+            let elapsed = app.buttons["timeSinceSunrise"].label // the tooltip's words, then the time
             let keys = ScreenTest.rawKeys(app)
-            print("LANGUAGE \(language.menu): date line \(ScreenTest.dateLine(app)), dial label \(dialLabel), keys on screen \(keys)")
-            seen.append((language.menu, language.dialLabel, dialLabel, keys, language.season,
+            print("LANGUAGE \(language.menu): date line \(ScreenTest.dateLine(app)), dial label \(dialLabel), running time \(elapsed), keys on screen \(keys)")
+            seen.append((language.menu, language.dialLabel, dialLabel, language.elapsed, elapsed, keys, language.season,
                          ScreenTest.shows(app, language.season)))
         }
 
@@ -103,17 +104,15 @@ final class ScreenFlowTests: XCTestCase {
         XCTAssertTrue(startSeason, "The English screen doesn't name the season as Pre-winter")
         for entry in seen {
             XCTAssertEqual(entry.keys, [], "The \(entry.menu) screen shows keys")
+            XCTAssertEqual(entry.dialLabel, entry.expected, "The dial label is \(entry.dialLabel) after choosing \(entry.menu)")
+            XCTAssertTrue(entry.elapsed.hasPrefix(entry.expectedElapsed), "The running time is described as \(entry.elapsed) after choosing \(entry.menu)")
             if entry.menu == "English" {
-                XCTAssertEqual(entry.dialLabel, entry.expected)
                 XCTAssertTrue(entry.seasonShown, "The English screen doesn't name the season as Pre-winter after switching back")
             } else {
                 // The season name (RituView) looks itself up in the phone's language, not the app's, so it
                 // stays in English after choosing Tamil or Sanskrit.
                 knownIssue("the season name ignores the app's language") {
                     XCTAssertTrue(entry.seasonShown, "The \(entry.menu) screen doesn't name the season as \(entry.season)")
-                }
-                knownIssue("the dial's Nazhigai label keeps the language the app started with") {
-                    XCTAssertEqual(entry.dialLabel, entry.expected, "The dial label is \(entry.dialLabel) after choosing \(entry.menu)")
                 }
             }
         }
