@@ -50,6 +50,7 @@ final class ClockDialVisualTests: XCTestCase {
         time.tap()
         ScreenTest.require(elapsedTip, in: app, "Tapping the running time opens no tooltip")
         XCTAssertEqual(elapsedTip.label, "Elapsed time since sunrise")
+        XCTAssertGreaterThan(elapsedTip.frame.minY, time.frame.midY + 4, "The tooltip covers the running time")
         saveScreenshot("Tooltip on the running time")
 
         // Tapping the sun closes the other tooltip, if it is still open, and opens its own.

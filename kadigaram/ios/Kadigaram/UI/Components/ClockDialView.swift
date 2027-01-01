@@ -214,7 +214,7 @@ struct ClockDialView: View {
                                     DialTooltip(text: localizedElapsedLabel, pointsUp: true, arrowOffset: 0,
                                                 palette: viewModel.design.colorPalette)
                                         .accessibilityIdentifier("elapsedTooltip")
-                                        .alignmentGuide(.bottom) { $0[.top] - DialTooltip.arrowHeight }
+                                        .offset(y: DialTooltip.drop) // From over the time to right under it
                                 }
                             }
                     } else {
@@ -261,6 +261,8 @@ private struct DialTooltip: View {
     private static let height: CGFloat = 32
     /// From the arrow's tip to the tooltip's middle
     static let reach = arrowHeight + height / 2
+    /// From the arrow's tip to the tooltip's far side
+    static let drop = arrowHeight + height
 
     private var fill: Color { Color(red: 28 / 255, green: 22 / 255, blue: 16 / 255) }
 
