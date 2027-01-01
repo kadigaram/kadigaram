@@ -29,6 +29,8 @@ type TipTarget = 'elapsed' | 'sun'
 
 /** A tooltip opened by a tap closes by itself after this long, as in the app. */
 const TIP_MS = 6000
+/** Some phones send mouse events of their own just after a tap. Ones this soon after a touch are not a mouse. */
+const AFTER_TOUCH_MS = 1000
 
 export class Dial {
   readonly element: HTMLDivElement
@@ -40,6 +42,7 @@ export class Dial {
   private tip: HTMLDivElement
   private openTip: TipTarget | null = null
   private tipTimer: ReturnType<typeof setTimeout> | undefined
+  private lastTouch = -Infinity
   private width = 0
   private lastLabelKey = ''
 
@@ -57,7 +60,9 @@ export class Dial {
     this.tip = this.element.querySelector('.dial-tip')!
     this.addTip(this.since, 'elapsed')
     this.addTip(this.sphere, 'sun')
+    document.addEventListener('touchstart', () => { this.lastTouch = performance.now() }, { passive: true, capture: true })
     document.addEventListener('pointerdown', (e) => {
+      if (e.pointerType === 'touch' || e.pointerType === 'pen') this.lastTouch = performance.now()
       if (e.target !== this.since && e.target !== this.sphere) this.showTip(null)
     })
     document.addEventListener('keydown', (e) => {
@@ -79,14 +84,17 @@ export class Dial {
 
   /** A mouse shows the tooltip while it is over the button. A tap, or Enter on a keyboard, opens and closes it. */
   private addTip(button: HTMLButtonElement, target: TipTarget) {
+    // A click doesn't say reliably on every phone whether it came from a finger, so this goes by the last touch.
+    const isMouse = () => performance.now() - this.lastTouch > AFTER_TOUCH_MS
     button.addEventListener('pointerenter', (e) => {
-      if (e.pointerType === 'mouse') this.showTip(target)
+      if (e.pointerType === 'mouse' && isMouse()) this.showTip(target)
     })
     button.addEventListener('pointerleave', (e) => {
-      if (e.pointerType === 'mouse') this.showTip(null)
+      if (e.pointerType === 'mouse' && isMouse()) this.showTip(null)
     })
     button.addEventListener('click', (e) => {
-      if ((e as PointerEvent).pointerType === 'mouse') return
+      const fromKeyboard = e.detail === 0
+      if (!fromKeyboard && isMouse()) return
       this.showTip(this.openTip === target ? null : target)
       if (this.openTip) this.tipTimer = setTimeout(() => this.showTip(null), TIP_MS)
     })
