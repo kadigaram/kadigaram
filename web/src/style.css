@@ -36,12 +36,13 @@
   }
 }
 * { box-sizing: border-box; }
-html, body { margin: 0; height: 100%; }
+html, body { margin: 0; height: 100%; overflow-x: hidden; }
 button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
 
 /* ---------- dashboard (DashboardView) ---------- */
 .dashboard {
   min-height: 100dvh;
+  overflow-x: clip;
   max-width: 520px;
   margin: 0 auto;
   display: flex;
@@ -51,10 +52,12 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 
 /* DualDateHeader: .padding() with a faint secondary background and 12-point corners */
 .date-header {
-  margin: 16px 16px 0;
+  align-self: center;
+  max-width: calc(100% - 16px);
+  margin: 28px 8px 0;
   padding: 16px;
   border-radius: 12px;
-  background: rgba(142, 142, 147, 0.1);
+  background: rgba(60, 60, 67, 0.06); /* Color.secondary at 10% */
   text-align: center;
 }
 .date-header p { margin: 0; }
@@ -78,8 +81,9 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .dial {
   --w: 300px;
   position: relative;
-  width: min(74vw, calc((100dvh - 300px) / 1.25), 400px);
-  min-width: 200px;
+  /* The chakra round the dial is 1.15 × its width; together they fill about 78% of a phone's width. */
+  width: min(68vw, calc((100dvh - 320px) / 1.2), 380px);
+  min-width: 180px;
   aspect-ratio: 1;
 }
 .dial canvas { position: absolute; pointer-events: none; }
@@ -195,7 +199,7 @@ dialog.sheet::backdrop { background: rgba(0, 0, 0, 0.4); }
 textarea { width: 100%; padding: 14px 16px; resize: vertical; display: block; }
 .footnote { margin: 8px 16px 0; font-size: 13px; color: var(--sheet-text2); min-height: 0; }
 .footnote:empty { display: none; }
-.help h2 { font-size: 28px; margin: 4px 0 12px; }
-.help h3 { font-size: 20px; margin: 22px 0 8px; }
+.help h2 { font-size: 28px; margin: 4px 0 12px; color: var(--sheet-text); }
+.help h3 { font-size: 20px; margin: 22px 0 8px; color: var(--sheet-text); }
 .help p, .help li { font-size: 17px; line-height: 1.45; }
 .help ul { padding-left: 20px; }

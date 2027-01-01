@@ -108,8 +108,10 @@ export class Dial {
     ctx.fill(path, 'evenodd')
     ctx.restore()
 
-    // ClockDialShape filled with the copper-plate radial gradient.
-    const radius = w / 2
+    // ClockDialShape filled with the copper-plate radial gradient. In the app the dial's frame grows to
+    // the chakra's size (1.15 × the dial width), so the gradient covers the flames: they show only as
+    // warm streaks through its see-through middle, and as the orange glow round the edge.
+    const radius = chakra / 2
     const gradient = ctx.createRadialGradient(c, c, 0, c, c, radius)
     gradient.addColorStop(0, 'rgba(184,115,51,0.3)')
     gradient.addColorStop(1, 'rgb(45,30,15)')
