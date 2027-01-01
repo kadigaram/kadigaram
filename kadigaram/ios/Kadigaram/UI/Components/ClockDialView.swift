@@ -32,6 +32,24 @@ struct ClockDialView: View {
             return "നാഴിക : വിനാഴിക"
         }
     }
+
+    /// The caption under the running time, which says that it counts from sunrise
+    private var localizedSinceSunriseLabel: String {
+        switch appConfig.language {
+        case .english:
+            return "since sunrise"
+        case .tamil:
+            return "உதயத்திலிருந்து"
+        case .sanskrit:
+            return "सूर्योदयात्"
+        case .telugu:
+            return "సూర్యోదయం నుండి"
+        case .kannada:
+            return "ಸೂರ್ಯೋದಯದಿಂದ"
+        case .malayalam:
+            return "സൂര്യോദയം മുതൽ"
+        }
+    }
     
     var body: some View {
         GeometryReader { geometry in
@@ -124,6 +142,13 @@ struct ClockDialView: View {
                             .font(.system(size: width * 0.05, weight: .semibold, design: .monospaced))
                             .foregroundColor(viewModel.design.colorPalette.accentBronze)
                             .padding(.top, 4)
+                            .accessibilityIdentifier("timeSinceSunrise")
+
+                        Text(localizedSinceSunriseLabel)
+                            .accessibilityIdentifier("sinceSunriseLabel")
+                            .font(.system(size: width * 0.042, weight: .medium, design: .rounded))
+                            .foregroundColor(viewModel.design.colorPalette.accentBronze)
+                            .lineLimit(1)
                     } else {
                         Text("-- : --")
                             .font(.system(size: width * 0.16, weight: .bold, design: .rounded))

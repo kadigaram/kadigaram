@@ -27,9 +27,13 @@ final class ClockDialVisualTests: XCTestCase {
         let nazhigaiLabel = app.staticTexts["Nazhigai : Vinazhigai"]
         XCTAssertTrue(nazhigaiLabel.waitForExistence(timeout: 10), "Nazhigai label should be visible")
         
-        // Check for time since sunrise label (dynamic, but exists)
-        // We can't predict exact text, but we can check if there's a Monospaced font text?
-        // Hard to check font in UI Test.
+        // The running time since sunrise, and the caption under it that says so (issue #39)
+        let time = app.staticTexts["timeSinceSunrise"]
+        let caption = app.staticTexts["sinceSunriseLabel"]
+        XCTAssertTrue(time.exists, "The running time should be visible")
+        XCTAssertTrue(caption.exists, "The caption under the running time should be visible")
+        XCTAssertEqual(caption.label, "since sunrise")
+        XCTAssertGreaterThanOrEqual(caption.frame.minY, time.frame.midY, "The caption should be under the running time")
         
         // Take screenshot for manual verification
         let screenshot = XCUIScreen.main.screenshot()

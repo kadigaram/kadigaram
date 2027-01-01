@@ -64,6 +64,10 @@ struct DashboardView: View {
         .onChange(of: viewModel.currentDate) { _, newDate in
             clockViewModel.updateCurrentTime(to: newDate)
         }
+        .onChange(of: bhashaEngine.currentLanguage) { _, newLanguage in
+            // The menu changes BhashaEngine's language; the dial's labels read AppConfig's.
+            appConfig.language = newLanguage
+        }
         .sheet(isPresented: $showSettings) {
             SettingsView(appConfig: appConfig)
         }

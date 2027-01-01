@@ -78,7 +78,7 @@ const UI = {
   previousDay: { en: 'Previous day', ta: 'முந்தைய நாள்', sa: 'पूर्वदिनम्' },
   nextDay: { en: 'Next day', ta: 'அடுத்த நாள்', sa: 'अग्रिमदिनम्' },
   nazhigaiLabel: { en: 'Nazhigai : Vinazhigai', ta: 'நாழிகை : விநாழிகை', sa: 'घटिका : विघटिका' },
-  sinceSunrise: { en: 'since sunrise', ta: 'சூரிய உதயத்திலிருந்து', sa: 'सूर्योदयात्' },
+  sinceSunrise: { en: 'since sunrise', ta: 'உதயத்திலிருந்து', sa: 'सूर्योदयात्' },
   tithi: { en: 'Tithi', ta: 'திதி', sa: 'तिथिः' },
   nakshatra: { en: 'Nakshatra', ta: 'நட்சத்திரம்', sa: 'नक्षत्रम्' },
   until: { en: 'until', ta: 'வரை', sa: 'पर्यन्तम्' },

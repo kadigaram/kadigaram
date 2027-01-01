@@ -18,6 +18,8 @@ export interface DialState {
   /** Time zone used for the 2-hourly labels (the phone's zone in the app). */
   timeZone: string
   nazhigaiLabel: string
+  /** Caption under the running time, such as "since sunrise". */
+  sinceSunriseLabel: string
 }
 
 export class Dial {
@@ -162,7 +164,8 @@ export class Dial {
       ${state.ayana === 'dakshinayanam' ? `<span class="ayana" title="Dakshinayanam">${arrowSvg('down', w * 0.045)}</span>` : ''}
       <span class="nazhigai-value">${two(vt.nazhigai)} : ${two(vt.vinazhigai)}</span>
       <span class="nazhigai-label">${escapeHtml(state.nazhigaiLabel)}</span>
-      <span class="since">${since}</span>`
+      <span class="since">${since}</span>
+      <span class="since-label">${escapeHtml(state.sinceSunriseLabel)}</span>`
   }
 }
 

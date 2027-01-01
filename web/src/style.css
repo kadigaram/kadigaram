@@ -119,6 +119,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 }
 .nazhigai-label { font: 500 calc(var(--w) * 0.05) / 1.2 var(--rounded); color: var(--bronze); }
 .since { font: 600 calc(var(--w) * 0.05) / 1.2 var(--mono); color: var(--bronze); padding-top: 4px; }
+.since-label { font: 500 calc(var(--w) * 0.042) / 1.2 var(--rounded); color: var(--bronze); white-space: nowrap; }
 
 /* Menu bar: the orange ellipsis.circle in the bottom-left corner */
 .menu-bar { display: flex; align-items: center; justify-content: space-between; }
