@@ -43,7 +43,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .dashboard {
   min-height: 100dvh;
   overflow-x: clip;
-  max-width: 520px;
+  max-width: 600px;
   margin: 0 auto;
   display: flex;
   flex-direction: column;
@@ -82,7 +82,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
   --w: 300px;
   position: relative;
   /* The chakra round the dial is 1.15 × its width; together they fill about 78% of a phone's width. */
-  width: min(68vw, calc((100dvh - 320px) / 1.2), 380px);
+  width: min(68vw, calc((100dvh - 320px) / 1.2), 440px);
   min-width: 180px;
   aspect-ratio: 1;
 }

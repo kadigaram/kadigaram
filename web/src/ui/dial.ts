@@ -104,6 +104,8 @@ export class Dial {
     ctx.save()
     ctx.shadowColor = 'rgb(255,165,0)'
     ctx.shadowBlur = 30 * (w / 340)
+    // The app's flames read a little darker through the copper disc than a plain fill does.
+    ctx.globalAlpha = 0.8
     ctx.fillStyle = conic ?? 'rgb(255,102,0)'
     ctx.fill(path, 'evenodd')
     ctx.restore()
