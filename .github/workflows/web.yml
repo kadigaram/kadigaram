@@ -38,7 +38,7 @@ jobs:
   test:
     name: Web tests and build
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     defaults:
       run:
         working-directory: web
@@ -59,6 +59,21 @@ jobs:
 
       - name: Build the site
         run: npm run build
+
+      # Pictures of each screen at phone and laptop sizes, in the same place and moment as the
+      # iOS screen tests, to compare with the app's screenshots. They are in the run's artifacts.
+      - name: Take pictures of the pages
+        run: |
+          npx playwright install --with-deps chromium
+          node scripts/screenshots.mjs "$RUNNER_TEMP/web-screenshots"
+
+      - name: Upload the pictures
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: web-screenshots
+          path: ${{ runner.temp }}/web-screenshots
+          if-no-files-found: warn
 
       - name: Keep the built site for the deploy job
         uses: actions/upload-pages-artifact@v3

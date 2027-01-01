@@ -1,67 +1,201 @@
+/* Colours, sizes and type copied from the app:
+   ThemeConfiguration (background #404040, text #E8E8E8 and #B0B0B0), AccentColor (orange),
+   ClockDialDesign.copperPlate (gold, bronze, copper) and the SwiftUI text styles
+   (title2 22, headline 17 semibold, subheadline 15). */
 :root {
-  color-scheme: light dark;
-  --bg: #f6f3ec;
-  --card: #ffffff;
-  --text: #1d1b16;
-  --muted: #6b6457;
-  --accent: #a8742a;
-  --accent-strong: #7a5216;
-  --line: #e4ddcd;
-  font-family: system-ui, -apple-system, 'Segoe UI', 'Noto Sans', 'Noto Sans Tamil', 'Noto Sans Devanagari', sans-serif;
-  line-height: 1.45;
+  --bg: rgb(64, 64, 64);
+  --text: rgb(232, 232, 232);
+  --text2: rgb(176, 176, 176);
+  --accent: rgb(255, 128, 51);
+  --gold: rgb(212, 175, 55);
+  --bronze: rgb(184, 115, 51);
+  --sheet-bg: #f2f2f7;
+  --sheet-group: #ffffff;
+  --sheet-text: #000000;
+  --sheet-text2: rgba(60, 60, 67, 0.6);
+  --sheet-line: rgba(60, 60, 67, 0.18);
+  --menu-bg: rgba(246, 246, 246, 0.94);
+  --rounded: ui-rounded, 'SF Pro Rounded', 'Nunito', system-ui, -apple-system, 'Segoe UI', 'Noto Sans', sans-serif;
+  --mono: ui-monospace, 'SF Mono', Menlo, Consolas, 'Roboto Mono', monospace;
+  --sans: system-ui, -apple-system, 'SF Pro Text', 'Segoe UI', Roboto, 'Noto Sans', 'Noto Sans Tamil', 'Noto Sans Devanagari', sans-serif;
+  color-scheme: dark;
+  font-family: var(--sans);
   background: var(--bg);
   color: var(--text);
 }
+/* The app's dark mode uses the system background (black); its sheets turn dark too. */
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #101830;
-    --card: #18223f;
-    --text: #f1ecdf;
-    --muted: #b3ab98;
-    --accent: #e0b25c;
-    --accent-strong: #f0c878;
-    --line: #2b3760;
+    --bg: #000000;
+    --sheet-bg: #1c1c1e;
+    --sheet-group: #2c2c2e;
+    --sheet-text: #ffffff;
+    --sheet-text2: rgba(235, 235, 245, 0.6);
+    --sheet-line: rgba(84, 84, 88, 0.6);
+    --menu-bg: rgba(44, 44, 46, 0.94);
   }
 }
 * { box-sizing: border-box; }
-body { margin: 0; }
-#app { max-width: 640px; margin: 0 auto; padding: 12px 14px 40px; }
-header { display: flex; align-items: center; gap: 10px; }
-header img { border-radius: 50%; }
-h1 { font-size: 1.4rem; margin: 0; flex: 1; }
-h2 { font-size: 1rem; margin: 0 0 8px; color: var(--muted); font-weight: 600; }
-.notice { background: color-mix(in srgb, var(--accent) 15%, transparent); border-radius: 10px; padding: 8px 12px; font-size: 0.92rem; }
-.card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 14px; margin: 12px 0; }
-.row { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
-.row input[type='search'] { flex: 1; min-width: 160px; }
-.grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
-.grid label { display: flex; flex-direction: column; font-size: 0.85rem; color: var(--muted); gap: 4px; }
-.grid .wide { grid-column: 1 / -1; }
-input, select, textarea, button, .button {
-  font: inherit; color: inherit; background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px;
+html, body { margin: 0; height: 100%; }
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+
+/* ---------- dashboard (DashboardView) ---------- */
+.dashboard {
+  min-height: 100dvh;
+  max-width: 520px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
 }
-textarea { width: 100%; resize: vertical; }
-button, .button { cursor: pointer; text-decoration: none; display: inline-block; }
-button:hover, .button:hover { border-color: var(--accent); }
-.primary { background: var(--accent); color: #1d1b16; border-color: var(--accent); font-weight: 600; }
-.place-name { font-weight: 600; margin: 0; }
-.results { list-style: none; padding: 0; margin: 0; }
-.results button { width: 100%; text-align: left; margin: 3px 0; }
-.msg { color: var(--muted); font-size: 0.9rem; min-height: 1em; margin: 4px 0; }
-.credit, .small, footer { color: var(--muted); font-size: 0.8rem; }
-footer { text-align: center; margin-top: 20px; }
-footer a { color: inherit; }
-.result { text-align: center; }
-.gregorian { font-size: 1.25rem; font-weight: 700; margin: 0 0 6px; }
-.nazhigai { display: flex; flex-direction: column; align-items: center; margin: 8px 0; }
-.nazhigai .count { font-size: 3rem; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--accent-strong); letter-spacing: 0.02em; }
-.nazhigai .label { color: var(--accent); font-weight: 600; }
-.nazhigai .since { color: var(--muted); font-size: 0.9rem; font-variant-numeric: tabular-nums; }
-.dateline { font-weight: 600; font-size: 1.05rem; }
-dl { text-align: left; margin: 10px 0 0; }
-.item { display: flex; justify-content: space-between; gap: 12px; padding: 7px 0; border-top: 1px solid var(--line); }
-dt { color: var(--muted); }
-dd { margin: 0; text-align: right; font-weight: 600; }
-.extra { display: block; font-weight: 400; color: var(--muted); font-size: 0.88rem; }
-.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
-details summary { cursor: pointer; color: var(--accent-strong); margin-top: 6px; }
+
+/* DualDateHeader: .padding() with a faint secondary background and 12-point corners */
+.date-header {
+  margin: 16px 16px 0;
+  padding: 16px;
+  border-radius: 12px;
+  background: rgba(142, 142, 147, 0.1);
+  text-align: center;
+}
+.date-header p { margin: 0; }
+.gregorian { font-size: 22px; font-weight: 700; color: var(--text); line-height: 1.25; }
+.vedic-line {
+  margin-top: 8px !important;
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  font-size: 17px; font-weight: 600; color: var(--text2);
+}
+.moon-wrap { display: inline-flex; flex-direction: column; align-items: center; color: var(--text); line-height: 0; }
+.nakshatra-line {
+  margin-top: 8px !important;
+  display: flex; align-items: center; justify-content: center; gap: 12px; flex-wrap: wrap;
+  font-size: 15px; color: var(--text2);
+}
+.ritu { display: inline-flex; align-items: center; gap: 8px; }
+.ritu img { width: 24px; height: 24px; }
+
+/* The dial fills 85% of the width in the app, less the chakra and labels round it. */
+.dial-area { flex: 1; display: flex; align-items: center; justify-content: center; padding: 40px 0; }
+.dial {
+  --w: 300px;
+  position: relative;
+  width: min(74vw, calc((100dvh - 300px) / 1.25), 400px);
+  min-width: 200px;
+  aspect-ratio: 1;
+}
+.dial canvas { position: absolute; pointer-events: none; }
+.dial-labels span {
+  position: absolute; left: 50%; top: 50%;
+  transform: translate(-50%, -50%) rotate(var(--angle)) translateY(calc(var(--w) * -0.54));
+  font: 700 calc(var(--w) * 0.05) / 1 var(--rounded);
+  color: var(--bronze);
+  white-space: nowrap;
+}
+.dial-sphere {
+  position: absolute; left: 50%; top: 50%;
+  width: calc(var(--w) * 0.08); height: calc(var(--w) * 0.08);
+  border-radius: 50%;
+  transform: translate(-50%, -50%) rotate(var(--angle, 0deg)) translateY(calc(var(--w) * -0.475));
+  background: radial-gradient(circle at 0 0, #fff calc(var(--w) * 0.01), var(--sphere-color, rgb(255, 215, 0)) calc(var(--w) * 0.05));
+  box-shadow: 0 3px 3px rgba(0, 0, 0, 0.5);
+}
+.dial-center {
+  position: absolute; inset: 0;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: calc(var(--w) * 0.01);
+  color: var(--gold);
+}
+.dial-center .ayana { line-height: 0; filter: drop-shadow(0 0 2px rgba(212, 175, 55, 0.5)); }
+.dial-center .sun { line-height: 0; filter: drop-shadow(0 0 5px rgba(212, 175, 55, 0.5)); }
+.nazhigai-value {
+  font: 700 calc(var(--w) * 0.16) / 1.1 var(--rounded);
+  font-variant-numeric: tabular-nums;
+  color: var(--gold);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+  white-space: nowrap;
+}
+.nazhigai-label { font: 500 calc(var(--w) * 0.05) / 1.2 var(--rounded); color: var(--bronze); }
+.since { font: 600 calc(var(--w) * 0.05) / 1.2 var(--mono); color: var(--bronze); padding-top: 4px; }
+
+/* Menu bar: the orange ellipsis.circle in the bottom-left corner */
+.menu-bar { display: flex; align-items: center; justify-content: space-between; }
+.menu-anchor { position: relative; }
+.icon-button { color: var(--accent); padding: 16px; line-height: 0; }
+.test-badge {
+  margin-right: 16px; padding: 4px 10px; border-radius: 999px;
+  font-size: 12px; color: var(--text2); border: 1px solid rgba(176, 176, 176, 0.35);
+}
+.menu {
+  position: absolute; left: 12px; bottom: calc(100% - 4px); z-index: 5;
+  min-width: 250px;
+  background: var(--menu-bg);
+  -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px);
+  color: var(--sheet-text);
+  border-radius: 14px;
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.35);
+  overflow: hidden;
+}
+.menu button, .menu-heading {
+  display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 16px;
+  padding: 12px 16px; font-size: 17px; text-align: left;
+  border-bottom: 1px solid var(--sheet-line);
+}
+.menu button:hover { background: rgba(127, 127, 127, 0.12); }
+.menu-section { border-top: 7px solid rgba(127, 127, 127, 0.15); }
+.menu-heading { color: var(--sheet-text2); font-size: 14px; }
+.menu-section button:last-child { border-bottom: 0; }
+.menu svg { flex: none; }
+
+/* ---------- sheets (SettingsView, HelpView style) ---------- */
+dialog.sheet {
+  width: 100%; max-width: 560px;
+  height: calc(100dvh - 48px); max-height: none;
+  margin: auto auto 0;
+  padding: 0 16px 32px;
+  border: 0; border-radius: 28px 28px 0 0;
+  background: var(--sheet-bg); color: var(--sheet-text);
+  overflow-y: auto;
+  color-scheme: light dark;
+}
+@media (min-width: 700px) {
+  dialog.sheet { margin: auto; height: min(760px, calc(100dvh - 80px)); border-radius: 28px; }
+}
+dialog.sheet::backdrop { background: rgba(0, 0, 0, 0.4); }
+.sheet-bar { position: sticky; top: 0; padding: 16px 0 4px; background: var(--sheet-bg); z-index: 1; }
+.done {
+  padding: 10px 18px; border-radius: 999px; font-size: 17px;
+  background: var(--sheet-group); box-shadow: 0 2px 12px rgba(0, 0, 0, 0.12);
+}
+.sheet h1 { font-size: 34px; font-weight: 700; margin: 8px 0 16px; }
+.sheet h2 { font-size: 15px; font-weight: 500; color: var(--sheet-text2); margin: 22px 16px 8px; }
+.sheet .intro { margin: 0 16px 12px; color: var(--sheet-text2); }
+.group { background: var(--sheet-group); border-radius: 24px; overflow: hidden; }
+.group + .group { margin-top: 16px; }
+.row {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  width: 100%; min-height: 50px; padding: 12px 16px;
+  font-size: 17px; text-align: left; color: inherit; text-decoration: none;
+  border-bottom: 1px solid var(--sheet-line);
+}
+.group > .row:last-child, .group > #results:last-child .row:last-child { border-bottom: 0; }
+.row .sub, .row .value { color: var(--sheet-text2); text-align: right; }
+.row .value small { display: block; font-size: 13px; }
+.row.split { justify-content: space-between; }
+.row.result { font-size: 15px; }
+.link { color: var(--accent); }
+.row input[type='search'], .row input[type='date'], .row input[type='time'], .coords input, .coords select, textarea {
+  font: inherit; color: var(--sheet-text); background: transparent; border: 0; outline: none; min-width: 0;
+}
+.row input[type='search'] { flex: 1; }
+.manual { display: block; }
+.manual summary { color: var(--accent); cursor: pointer; }
+.coords { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+.coords label { display: flex; flex-direction: column; font-size: 13px; color: var(--sheet-text2); gap: 4px; }
+.coords input, .coords select { font-size: 17px; border-bottom: 1px solid var(--sheet-line); padding: 4px 0; }
+.coords .wide { grid-column: 1 / -1; }
+textarea { width: 100%; padding: 14px 16px; resize: vertical; display: block; }
+.footnote { margin: 8px 16px 0; font-size: 13px; color: var(--sheet-text2); min-height: 0; }
+.footnote:empty { display: none; }
+.help h2 { font-size: 28px; margin: 4px 0 12px; }
+.help h3 { font-size: 20px; margin: 22px 0 8px; }
+.help p, .help li { font-size: 17px; line-height: 1.45; }
+.help ul { padding-left: 20px; }

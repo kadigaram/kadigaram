@@ -1,3 +1,10 @@
+// The web test version's screen. It copies the app's dashboard (DashboardView, DualDateHeader,
+// ClockDialView and the menu), and keeps the extra things testers need (place, date and time,
+// details and the report form) in sheets behind the menu, like the app's Settings and Help.
+//
+// All calculations live in src/engine and src/panchangam.ts; this file only shows their results,
+// so the engine can later be replaced by a shared one without touching the screen.
+
 import './style.css'
 import { appWord, LANGS, ui, type Lang, type UiKey } from './i18n'
 import { computePanchangam, type Panchangam } from './panchangam'
@@ -5,8 +12,13 @@ import { browserTimeZone, CHENNAI, searchPlaces, type Place } from './places'
 import { gitHubIssueLink, reportText, reportTitle } from './report'
 import { isValidCoordinate } from './engine/solar'
 import { addDays, isValidTimeZone, localParts, zonedTime } from './engine/zone'
+import { Dial } from './ui/dial'
+import { helpHtml } from './ui/help'
+import { CHECK, chevronSvg, ELLIPSIS_CIRCLE, FLAG, GEAR, GLOBE, INFO, moonPhaseSvg, QUESTION } from './ui/icons'
 
 declare const __APP_VERSION__: string
+
+const PRIVACY_POLICY = 'https://github.com/kadigaram/kadigaram/blob/master/PRIVACY.md'
 
 // ---------- state ----------
 
@@ -18,6 +30,10 @@ interface State {
 }
 
 const STORAGE_KEY = 'kadigaram-web'
+
+function isPlace(p: Place): boolean {
+  return typeof p.name === 'string' && isValidTimeZone(p.timeZone) && isValidCoordinate(p)
+}
 
 function loadState(): State {
   const params = new URLSearchParams(location.search)
@@ -49,19 +65,13 @@ function loadState(): State {
   return { lang, place, fixed }
 }
 
-function isPlace(p: Place): boolean {
-  return typeof p.name === 'string' && isValidTimeZone(p.timeZone) && isValidCoordinate(p)
-}
-
 const state = loadState()
 
 function save() {
   localStorage.setItem(STORAGE_KEY, JSON.stringify({ lang: state.lang, place: state.place }))
 }
 
-function instant(): number {
-  return state.fixed ?? Date.now()
-}
+const instant = () => state.fixed ?? Date.now()
 
 /** A link that opens the page at this place, date and time. */
 function pageLink(p: Panchangam): string {
@@ -69,7 +79,6 @@ function pageLink(p: Panchangam): string {
   url.search = ''
   url.hash = ''
   const lp = localParts(p.instant, p.place.timeZone)
-  const two = (n: number) => String(n).padStart(2, '0')
   url.searchParams.set('lat', p.place.latitude.toFixed(4))
   url.searchParams.set('lon', p.place.longitude.toFixed(4))
   url.searchParams.set('tz', p.place.timeZone)
@@ -83,10 +92,20 @@ function pageLink(p: Panchangam): string {
 
 const t = (key: UiKey) => ui(key, state.lang)
 const w = (key: string) => appWord(key, state.lang)
-const locale = () => (state.lang === 'en' ? 'en-GB' : state.lang === 'ta' ? 'ta-IN' : 'sa-IN')
+const two = (n: number) => String(n).padStart(2, '0')
+const $ = <T extends Element>(s: string) => document.querySelector<T>(s)!
 
 function esc(s: string): string {
   return s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c] as string)
+}
+
+/** DualDateHeader's "EEEE, d MMM yyyy" in the phone's (browser's) own language, like the app. */
+function gregorianString(ms: number, tz: string): string {
+  const parts = new Intl.DateTimeFormat(navigator.language || 'en', {
+    timeZone: tz, weekday: 'long', day: 'numeric', month: 'short', year: 'numeric',
+  }).formatToParts(ms)
+  const get = (type: string) => parts.find((p) => p.type === type)?.value ?? ''
+  return `${get('weekday')}, ${get('day')} ${get('month').replace(/\.$/, '')} ${get('year')}`
 }
 
 function clock(ms: number, tz: string): string {
@@ -99,187 +118,244 @@ function clockWithDay(ms: number, reference: number, tz: string): string {
   const b = localParts(reference, tz)
   const time = clock(ms, tz)
   if (a.year === b.year && a.month === b.month && a.day === b.day) return time
-  const day = new Intl.DateTimeFormat(locale(), { timeZone: tz, weekday: 'short', day: 'numeric', month: 'short' }).format(ms)
-  return `${time}, ${day}`
+  const locale = state.lang === 'en' ? 'en-GB' : state.lang === 'ta' ? 'ta-IN' : 'sa-IN'
+  return `${time}, ${new Intl.DateTimeFormat(locale, { timeZone: tz, weekday: 'short', day: 'numeric', month: 'short' }).format(ms)}`
 }
 
-function longDate(ms: number, tz: string): string {
-  return new Intl.DateTimeFormat(locale(), { timeZone: tz, weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(ms)
-}
+// ---------- screen ----------
 
-function hms(seconds: number): string {
-  const s = Math.max(0, Math.floor(seconds))
-  const two = (n: number) => String(n).padStart(2, '0')
-  return `${two(Math.floor(s / 3600))}:${two(Math.floor((s % 3600) / 60))}:${two(s % 60)}`
-}
-
-// ---------- rendering ----------
-
-const app = document.querySelector<HTMLDivElement>('#app')!
+const app = $<HTMLDivElement>('#app')
+const dial = new Dial()
 
 function renderShell() {
   document.documentElement.lang = state.lang
+  document.title = `${t('title')} (${t('testBadge')})`
   const tzOptions = (Intl as unknown as { supportedValuesOf?: (k: string) => string[] }).supportedValuesOf?.('timeZone') ?? [browserTimeZone()]
   app.innerHTML = `
-    <header>
-      <img src="./icon-192.png" alt="" width="40" height="40" />
-      <h1>${esc(t('title'))}</h1>
-      <label class="lang"><span class="sr">${esc(t('language'))}</span>
-        <select id="lang">${LANGS.map((l) => `<option value="${l.code}"${l.code === state.lang ? ' selected' : ''}>${esc(l.name)}</option>`).join('')}</select>
-      </label>
-    </header>
-    <p class="notice">${esc(t('testVersion'))}</p>
+    <main class="dashboard">
+      <header class="date-header">
+        <p class="gregorian" id="gregorian"></p>
+        <p class="vedic-line"><span class="moon-wrap" id="moon"></span><span id="vedic-line"></span></p>
+        <p class="nakshatra-line"><span id="nakshatra"></span><span class="dot">•</span><span class="ritu"><img id="ritu-img" alt="" width="24" height="24" /><span id="ritu"></span></span></p>
+      </header>
+      <div class="dial-area" id="dial-area"></div>
+      <nav class="menu-bar">
+        <div class="menu-anchor">
+          <button id="menu-button" class="icon-button" type="button" aria-label="${esc(t('menu'))}" aria-haspopup="menu" aria-expanded="false">${ELLIPSIS_CIRCLE}</button>
+          <div id="menu" class="menu" role="menu" hidden>
+            <button role="menuitem" data-open="settings">${esc(t('settings'))}${GEAR}</button>
+            <button role="menuitem" data-open="details">${esc(t('details'))}${INFO}</button>
+            <button role="menuitem" data-open="report">${esc(t('looksWrong'))}${FLAG}</button>
+            <button role="menuitem" data-open="help">${esc(t('help'))}${QUESTION}</button>
+            <div class="menu-section" role="group" aria-label="${esc(t('language'))}">
+              <div class="menu-heading">${esc(t('language'))}${GLOBE}</div>
+              ${LANGS.map((l) => `<button role="menuitemradio" aria-checked="${l.code === state.lang}" data-lang="${l.code}">${esc(l.name)}${l.code === state.lang ? CHECK : ''}</button>`).join('')}
+            </div>
+          </div>
+        </div>
+        <button id="badge" class="test-badge" type="button"></button>
+      </nav>
+    </main>
 
-    <section class="card" aria-labelledby="place-h">
-      <h2 id="place-h">${esc(t('place'))}</h2>
-      <p id="place-name" class="place-name"></p>
-      <div class="row">
-        <button id="locate" type="button">${esc(t('useMyLocation'))}</button>
-      </div>
-      <form id="search" class="row">
-        <input id="q" type="search" placeholder="${esc(t('searchPlace'))}" aria-label="${esc(t('searchPlace'))}" autocomplete="off" />
-        <button type="submit">${esc(t('search'))}</button>
-      </form>
-      <ul id="results" class="results"></ul>
-      <p id="place-msg" class="msg" role="status"></p>
-      <details id="manual">
-        <summary>${esc(t('enterCoordinates'))}</summary>
-        <form id="coords" class="grid">
-          <label>${esc(t('latitude'))}<input id="lat" inputmode="decimal" value="${state.place.latitude}" /></label>
-          <label>${esc(t('longitude'))}<input id="lon" inputmode="decimal" value="${state.place.longitude}" /></label>
-          <label class="wide">${esc(t('timeZone'))}
-            <select id="tz">${tzOptions.map((z) => `<option${z === state.place.timeZone ? ' selected' : ''}>${esc(z)}</option>`).join('')}</select>
-          </label>
-          <button type="submit" class="wide">${esc(t('use'))}</button>
+    <dialog id="settings" class="sheet" aria-labelledby="settings-h">
+      <div class="sheet-bar"><button class="done" type="button" data-close>${esc(t('done'))}</button></div>
+      <h1 id="settings-h">${esc(t('settings'))}</h1>
+
+      <h2>${esc(t('locationSettings'))}</h2>
+      <div class="group">
+        <div class="row"><span>${esc(t('place'))}</span><span class="sub" id="place-name"></span></div>
+        <button class="row link" id="locate" type="button">${esc(t('useMyLocation'))}</button>
+        <form class="row" id="search">
+          <input id="q" type="search" placeholder="${esc(t('searchPlace'))}" aria-label="${esc(t('searchPlace'))}" autocomplete="off" />
+          <button type="submit" class="link">${esc(t('search'))}</button>
         </form>
-      </details>
-      <p class="credit">${esc(t('placeSearchCredit'))}</p>
-    </section>
-
-    <section class="card" aria-labelledby="when-h">
-      <h2 id="when-h">${esc(t('dateAndTime'))}</h2>
-      <div class="row">
-        <input id="date" type="date" aria-label="${esc(t('dateAndTime'))}" />
-        <input id="time" type="time" aria-label="${esc(t('dateAndTime'))}" />
-        <button id="now" type="button">${esc(t('now'))}</button>
+        <div id="results"></div>
+        <details class="row manual">
+          <summary>${esc(t('enterCoordinates'))}</summary>
+          <form id="coords" class="coords">
+            <label>${esc(t('latitude'))}<input id="lat" inputmode="decimal" value="${state.place.latitude}" /></label>
+            <label>${esc(t('longitude'))}<input id="lon" inputmode="decimal" value="${state.place.longitude}" /></label>
+            <label class="wide">${esc(t('timeZone'))}
+              <select id="tz">${tzOptions.map((z) => `<option${z === state.place.timeZone ? ' selected' : ''}>${esc(z)}</option>`).join('')}</select>
+            </label>
+            <button type="submit" class="link wide">${esc(t('use'))}</button>
+          </form>
+        </details>
       </div>
-      <div class="row">
-        <button id="prev" type="button">‹ ${esc(t('previousDay'))}</button>
-        <button id="next" type="button">${esc(t('nextDay'))} ›</button>
-      </div>
-    </section>
+      <p class="footnote" id="place-msg" role="status"></p>
+      <p class="footnote">${esc(t('placeSearchCredit'))}</p>
 
-    <section class="card result" id="result" aria-live="polite"></section>
-
-    <section class="card" aria-labelledby="report-h">
-      <h2 id="report-h">${esc(t('looksWrong'))}</h2>
-      <p>${esc(t('reportHelp'))}</p>
-      <textarea id="note" rows="3" placeholder="${esc(t('reportPlaceholder'))}"></textarea>
-      <div class="row">
-        <a id="gh" class="button primary" target="_blank" rel="noopener">${esc(t('reportGitHub'))}</a>
-        <button id="copy" type="button">${esc(t('copyDetails'))}</button>
+      <h2>${esc(t('testDateTime'))}</h2>
+      <div class="group">
+        <div class="row"><input id="date" type="date" aria-label="${esc(t('dateAndTime'))}" /><input id="time" type="time" aria-label="${esc(t('dateAndTime'))}" /></div>
+        <button class="row link" id="now" type="button">${esc(t('now'))}</button>
+        <div class="row split"><button class="link" id="prev" type="button">‹ ${esc(t('previousDay'))}</button><button class="link" id="next" type="button">${esc(t('nextDay'))} ›</button></div>
       </div>
-      <p class="small">${esc(t('reportGitHubHelp'))} ${esc(t('copyHelp'))}</p>
-    </section>
-    <footer>${esc(t('offline'))} · v${esc(__APP_VERSION__)} · <a href="https://github.com/kadigaram/kadigaram" target="_blank" rel="noopener">GitHub</a></footer>
+
+      <h2>${esc(t('about'))}</h2>
+      <div class="group">
+        <div class="row"><span>${esc(t('version'))}</span><span class="value">${esc(__APP_VERSION__)}</span></div>
+        <a class="row link" href="${PRIVACY_POLICY}" target="_blank" rel="noopener">${esc(t('privacyPolicy'))}</a>
+      </div>
+      <p class="footnote">${esc(t('offline'))}</p>
+    </dialog>
+
+    <dialog id="details" class="sheet" aria-labelledby="details-h">
+      <div class="sheet-bar"><button class="done" type="button" data-close>${esc(t('done'))}</button></div>
+      <h1 id="details-h">${esc(t('details'))}</h1>
+      <div class="group" id="details-list"></div>
+    </dialog>
+
+    <dialog id="report" class="sheet" aria-labelledby="report-h">
+      <div class="sheet-bar"><button class="done" type="button" data-close>${esc(t('done'))}</button></div>
+      <h1 id="report-h">${esc(t('looksWrong'))}</h1>
+      <p class="intro">${esc(t('reportHelp'))}</p>
+      <div class="group"><textarea id="note" rows="4" placeholder="${esc(t('reportPlaceholder'))}"></textarea></div>
+      <div class="group">
+        <a id="gh" class="row link" target="_blank" rel="noopener">${esc(t('reportGitHub'))}</a>
+        <button id="copy" class="row link" type="button">${esc(t('copyDetails'))}</button>
+      </div>
+      <p class="footnote">${esc(t('reportGitHubHelp'))} ${esc(t('copyHelp'))}</p>
+    </dialog>
+
+    <dialog id="help" class="sheet" aria-labelledby="help-h">
+      <div class="sheet-bar"><button class="done" type="button" data-close>${esc(t('done'))}</button></div>
+      <div class="help" id="help-h">${helpHtml(state.lang)}</div>
+    </dialog>
   `
-  bindShell()
+  $('#dial-area').append(dial.element)
+  bind()
   renderPlace()
-  renderResult()
+  render()
 }
 
 function renderPlace() {
   const p = state.place
-  document.querySelector('#place-name')!.textContent =
-    `${p.name} (${p.latitude.toFixed(4)}, ${p.longitude.toFixed(4)}, ${p.timeZone})`
+  $('#place-name').textContent = `${p.name} (${p.latitude.toFixed(4)}, ${p.longitude.toFixed(4)}, ${p.timeZone})`
+  $('#badge').textContent = `${t('testBadge')} · ${p.name.split(',')[0]}`
 }
 
 function syncDateInputs(ms: number) {
   const lp = localParts(ms, state.place.timeZone)
-  const two = (n: number) => String(n).padStart(2, '0')
-  const date = document.querySelector<HTMLInputElement>('#date')!
-  const time = document.querySelector<HTMLInputElement>('#time')!
+  const date = $<HTMLInputElement>('#date')
+  const time = $<HTMLInputElement>('#time')
   if (document.activeElement !== date) date.value = `${lp.year}-${two(lp.month)}-${two(lp.day)}`
   if (document.activeElement !== time) time.value = `${two(lp.hour)}:${two(lp.minute)}`
 }
 
 let current: Panchangam | null = null
 
-function renderResult() {
+function render() {
   const p = computePanchangam(state.place, instant())
   current = p
+  const tz = p.place.timeZone
+  const vd = p.vedicDate
+  const td = p.tamilDate
+
+  // DualDateHeader
+  $('#gregorian').textContent = gregorianString(p.instant, tz)
+  $('#moon').innerHTML = `${vd.paksha === 'shukla' ? chevronSvg('up') : ''}${moonPhaseSvg(vd.paksha, vd.pakshamIllumination)}${vd.paksha === 'krishna' ? chevronSvg('down') : ''}`
+  $('#vedic-line').textContent = `${w(vd.samvatsara)} • ${w(td.monthName)} ${td.dayNumber} • ${w(vd.tithi)}`
+  $('#nakshatra').textContent = w(vd.nakshatra)
+  $<HTMLImageElement>('#ritu-img').src = `./ritu/${vd.ritu}.png`
+  $('#ritu').textContent = w(vd.ritu)
+
+  // ClockDialView
+  dial.update({ vedicTime: p.vedicTime, ayana: vd.ayana, instant: p.instant, timeZone: tz, nazhigaiLabel: t('nazhigaiLabel') })
+
+  syncDateInputs(p.instant)
+  renderDetails(p)
+  updateReportLink()
+}
+
+function renderDetails(p: Panchangam) {
   const tz = p.place.timeZone
   const vt = p.vedicTime
   const vd = p.vedicDate
   const td = p.tamilDate
-  syncDateInputs(p.instant)
-  const two = (n: number) => String(n).padStart(2, '0')
   const row = (label: string, value: string, extra = '') =>
-    `<div class="item"><dt>${esc(label)}</dt><dd>${esc(value)}${extra ? `<span class="extra">${esc(extra)}</span>` : ''}</dd></div>`
-  document.querySelector('#result')!.innerHTML = `
-    <p class="gregorian">${esc(longDate(p.instant, tz))}</p>
-    <div class="nazhigai">
-      <span class="count">${two(vt.nazhigai)} : ${two(vt.vinazhigai)}</span>
-      <span class="label">${esc(t('nazhigaiLabel'))}</span>
-      <span class="since">${hms((p.instant - vt.sunrise) / 1000)} ${esc(t('sinceSunrise'))}</span>
-    </div>
-    <p class="dateline">${esc(`${w(vd.samvatsara)} • ${w(td.monthName)} ${td.dayNumber} • ${w(vd.tithi)}`)}</p>
-    ${p.hasSunriseAndSunset ? '' : `<p class="msg">${esc(t('noSunrise'))}</p>`}
-    <dl>
-      ${row(t('tithi'), `${w(vd.tithi)} · ${t(vd.paksha)}`, `${t('until')} ${clockWithDay(p.tithiEnds, p.instant, tz)}`)}
-      ${row(t('nakshatra'), w(vd.nakshatra), `${t('until')} ${clockWithDay(p.nakshatraEnds, p.instant, tz)}`)}
-      ${row(t('atSunrise'), `${w(p.atSunrise.tithi)} · ${w(p.atSunrise.nakshatra)}`)}
-      ${row(t('tamilDate'), `${w(td.monthName)} ${td.dayNumber}`)}
-      ${row(t('year'), w(vd.samvatsara))}
-      ${row(t('season'), w(vd.ritu))}
-      ${row(t('ayana'), t(vd.ayana))}
-      ${row(t('sunrise'), clockWithDay(vt.sunrise, p.instant, tz))}
-      ${row(t('sunset'), clockWithDay(vt.sunset, p.instant, tz))}
-    </dl>
-  `
-  updateReportLink()
+    `<div class="row"><span>${esc(label)}</span><span class="value">${esc(value)}${extra ? `<small>${esc(extra)}</small>` : ''}</span></div>`
+  $('#details-list').innerHTML = [
+    row(t('place'), p.place.name),
+    row(t('dateAndTime'), `${gregorianString(p.instant, tz)} ${clock(p.instant, tz)}`, state.fixed === null ? t('followingNow') : ''),
+    row(t('tithi'), `${w(vd.tithi)} · ${t(vd.paksha)}`, `${t('until')} ${clockWithDay(p.tithiEnds, p.instant, tz)}`),
+    row(t('nakshatra'), w(vd.nakshatra), `${t('until')} ${clockWithDay(p.nakshatraEnds, p.instant, tz)}`),
+    row(t('atSunrise'), `${w(p.atSunrise.tithi)} · ${w(p.atSunrise.nakshatra)}`),
+    row(t('tamilDate'), `${w(td.monthName)} ${td.dayNumber}`),
+    row(t('year'), w(vd.samvatsara)),
+    row(t('season'), w(vd.ritu)),
+    row(t('ayana'), t(vd.ayana)),
+    row(t('sunrise'), clockWithDay(vt.sunrise, p.instant, tz)),
+    row(t('sunset'), p.hasSunriseAndSunset ? clockWithDay(vt.sunset, p.instant, tz) : t('noSunrise')),
+  ].join('')
 }
 
 function updateReportLink() {
   if (!current) return
-  const note = document.querySelector<HTMLTextAreaElement>('#note')!.value
-  const body = reportText(current, note, pageLink(current), __APP_VERSION__)
-  document.querySelector<HTMLAnchorElement>('#gh')!.href = gitHubIssueLink(reportTitle(current), body)
+  const body = reportText(current, $<HTMLTextAreaElement>('#note').value, pageLink(current), __APP_VERSION__)
+  $<HTMLAnchorElement>('#gh').href = gitHubIssueLink(reportTitle(current), body)
 }
 
 // ---------- events ----------
 
 function setPlace(place: Place) {
-  // Keep the same wall-clock date and time when a fixed moment is moved to another place.
+  // Keep the same wall-clock date and time when a fixed moment moves to another place.
   if (state.fixed !== null) {
     const lp = localParts(state.fixed, state.place.timeZone)
     state.fixed = zonedTime(lp.year, lp.month, lp.day, lp.hour, lp.minute, 0, place.timeZone)
   }
   state.place = place
   save()
+  $<HTMLInputElement>('#lat').value = String(place.latitude)
+  $<HTMLInputElement>('#lon').value = String(place.longitude)
+  $<HTMLSelectElement>('#tz').value = place.timeZone
   renderPlace()
-  const lat = document.querySelector<HTMLInputElement>('#lat')!
-  const lon = document.querySelector<HTMLInputElement>('#lon')!
-  lat.value = String(place.latitude)
-  lon.value = String(place.longitude)
-  document.querySelector<HTMLSelectElement>('#tz')!.value = place.timeZone
-  renderResult()
+  render()
 }
 
-function message(text: string) {
-  document.querySelector('#place-msg')!.textContent = text
+const message = (text: string) => ($('#place-msg').textContent = text)
+
+function openSheet(id: string) {
+  closeMenu()
+  const sheet = $<HTMLDialogElement>(`#${id}`)
+  if (typeof sheet.showModal === 'function') sheet.showModal()
+  else sheet.setAttribute('open', '')
+}
+
+function closeMenu() {
+  $<HTMLDivElement>('#menu').hidden = true
+  $('#menu-button').setAttribute('aria-expanded', 'false')
 }
 
 let searchAbort: AbortController | null = null
 
-function bindShell() {
-  const $ = <T extends Element>(s: string) => document.querySelector<T>(s)!
-
-  $<HTMLSelectElement>('#lang').addEventListener('change', (e) => {
-    state.lang = (e.target as HTMLSelectElement).value as Lang
-    save()
-    renderShell()
+function bind() {
+  $('#menu-button').addEventListener('click', (e) => {
+    e.stopPropagation()
+    const menu = $<HTMLDivElement>('#menu')
+    menu.hidden = !menu.hidden
+    $('#menu-button').setAttribute('aria-expanded', String(!menu.hidden))
   })
+  document.addEventListener('click', (e) => {
+    if (!(e.target as Element).closest?.('#menu')) closeMenu()
+  })
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') closeMenu()
+  })
+  for (const b of document.querySelectorAll<HTMLButtonElement>('[data-open]')) {
+    b.addEventListener('click', () => openSheet(b.dataset.open!))
+  }
+  for (const b of document.querySelectorAll<HTMLButtonElement>('[data-lang]')) {
+    b.addEventListener('click', () => {
+      state.lang = b.dataset.lang as Lang
+      save()
+      renderShell()
+    })
+  }
+  for (const b of document.querySelectorAll<HTMLButtonElement>('[data-close]')) {
+    b.addEventListener('click', () => b.closest('dialog')?.close())
+  }
+  $('#badge').addEventListener('click', () => openSheet('settings'))
 
   $('#locate').addEventListener('click', () => {
     if (!('geolocation' in navigator)) return message(t('locationDenied'))
@@ -302,7 +378,7 @@ function bindShell() {
   $<HTMLFormElement>('#search').addEventListener('submit', async (e) => {
     e.preventDefault()
     const q = $<HTMLInputElement>('#q').value.trim()
-    const list = $<HTMLUListElement>('#results')
+    const list = $<HTMLDivElement>('#results')
     list.innerHTML = ''
     if (q.length < 2) return
     searchAbort?.abort()
@@ -312,16 +388,15 @@ function bindShell() {
       const places = await searchPlaces(q, state.lang, searchAbort.signal)
       message(places.length ? '' : t('noResults'))
       for (const place of places) {
-        const li = document.createElement('li')
         const b = document.createElement('button')
         b.type = 'button'
+        b.className = 'row result'
         b.textContent = place.name
         b.addEventListener('click', () => {
           list.innerHTML = ''
           setPlace(place)
         })
-        li.append(b)
-        list.append(li)
+        list.append(b)
       }
     } catch (err) {
       if ((err as Error).name !== 'AbortError') message(t('searchFailed'))
@@ -330,12 +405,13 @@ function bindShell() {
 
   $<HTMLFormElement>('#coords').addEventListener('submit', (e) => {
     e.preventDefault()
-    const latitude = Number($<HTMLInputElement>('#lat').value.replace(',', '.'))
-    const longitude = Number($<HTMLInputElement>('#lon').value.replace(',', '.'))
-    const timeZone = $<HTMLSelectElement>('#tz').value
-    if (!isValidCoordinate({ latitude, longitude }) || $<HTMLInputElement>('#lat').value.trim() === '') return message(t('badCoordinates'))
+    const latText = $<HTMLInputElement>('#lat').value.trim().replace(',', '.')
+    const lonText = $<HTMLInputElement>('#lon').value.trim().replace(',', '.')
+    const latitude = Number(latText)
+    const longitude = Number(lonText)
+    if (!latText || !lonText || !isValidCoordinate({ latitude, longitude })) return message(t('badCoordinates'))
     message('')
-    setPlace({ name: `${latitude.toFixed(4)}, ${longitude.toFixed(4)}`, latitude, longitude, timeZone })
+    setPlace({ name: `${latitude.toFixed(4)}, ${longitude.toFixed(4)}`, latitude, longitude, timeZone: $<HTMLSelectElement>('#tz').value })
   })
 
   const readInputs = () => {
@@ -345,17 +421,17 @@ function bindShell() {
     const [y, m, d] = date.split('-').map(Number)
     const [h, mi] = time.split(':').map(Number)
     state.fixed = zonedTime(y, m, d, h, mi, 0, state.place.timeZone)
-    renderResult()
+    render()
   }
   $('#date').addEventListener('change', readInputs)
   $('#time').addEventListener('change', readInputs)
   $('#now').addEventListener('click', () => {
     state.fixed = null
-    renderResult()
+    render()
   })
   const shift = (days: number) => {
     state.fixed = addDays(instant(), days, state.place.timeZone)
-    renderResult()
+    render()
   }
   $('#prev').addEventListener('click', () => shift(-1))
   $('#next').addEventListener('click', () => shift(1))
@@ -368,7 +444,6 @@ function bindShell() {
     try {
       await navigator.clipboard.writeText(text)
     } catch {
-      // Older browsers: select the text in a temporary box.
       const area = document.createElement('textarea')
       area.value = text
       document.body.append(area)
@@ -381,9 +456,9 @@ function bindShell() {
   })
 }
 
-// Follow the clock once a second while showing "now".
+// The app's dashboard updates once a second.
 setInterval(() => {
-  if (state.fixed === null) renderResult()
+  if (state.fixed === null) render()
 }, 1000)
 
 renderShell()
