@@ -147,7 +147,7 @@ enum ScreenTest {
         abs(vinazhigai(a) - vinazhigai(b)) > 60
     }
 
-    /// The date line under the Gregorian date, such as "Parabhava • Thai 1 • Sapthami".
+    /// The date line under the Gregorian date, such as "Parabhava • Thai 1 • Sapthami (S)".
     @MainActor
     static func dateLine(_ app: XCUIApplication) -> String {
         let line = app.staticTexts["vedicDateLine"]

@@ -8,6 +8,7 @@ import { calculateTamilDate, TAMIL_MONTHS } from '../src/engine/tamil'
 import { calculateVedicDate, samvatsaraName } from '../src/engine/vedicDate'
 import { calculateVedicTime } from '../src/engine/vedicTime'
 import { addDays, localParts, startOfDay, zonedTime } from '../src/engine/zone'
+import { tithiWithPaksha } from '../src/i18n'
 import { local } from './helpers'
 
 const chennai = { latitude: 13.0827, longitude: 80.2707 }
@@ -88,6 +89,17 @@ describe('Vedic date', () => {
   it('switches Ayana at the solstices', () => {
     expect(ayana(Date.parse('2026-12-20T00:00:00Z'))).toBe('dakshinayanam')
     expect(ayana(Date.parse('2026-12-23T00:00:00Z'))).toBe('uttarayanam')
+  })
+})
+
+describe('the half of the moon after the tithi', () => {
+  it('is a letter in each language, and left out on Pournami and Amavasai', () => {
+    expect(tithiWithPaksha('tithi_sapthami', 'shukla', 'en')).toBe('Sapthami\u00a0(S)')
+    expect(tithiWithPaksha('tithi_ashtami', 'krishna', 'en')).toBe('Ashtami\u00a0(K)')
+    expect(tithiWithPaksha('tithi_sapthami', 'shukla', 'ta')).toBe('சப்தமி\u00a0(சு)')
+    expect(tithiWithPaksha('tithi_sapthami', 'krishna', 'sa')).toBe('सप्तमी\u00a0(कृ)')
+    expect(tithiWithPaksha('tithi_pournami', 'shukla', 'en')).toBe('Pournami')
+    expect(tithiWithPaksha('tithi_amavasai', 'krishna', 'en')).toBe('Amavasai')
   })
 })
 

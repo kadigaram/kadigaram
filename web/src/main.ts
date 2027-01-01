@@ -6,7 +6,7 @@
 // so the engine can later be replaced by a shared one without touching the screen.
 
 import './style.css'
-import { appWord, LANGS, ui, type Lang, type UiKey } from './i18n'
+import { appWord, LANGS, tithiWithPaksha, ui, type Lang, type UiKey } from './i18n'
 import { computePanchangam, type Panchangam } from './panchangam'
 import { browserTimeZone, CHENNAI, searchPlaces, type Place } from './places'
 import { gitHubIssueLink, reportText, reportTitle } from './report'
@@ -255,7 +255,7 @@ function render() {
   // DualDateHeader
   $('#gregorian').textContent = gregorianString(p.instant, tz)
   $('#moon').innerHTML = `${vd.paksha === 'shukla' ? chevronSvg('up') : ''}${moonPhaseSvg(vd.paksha, vd.pakshamIllumination)}${vd.paksha === 'krishna' ? chevronSvg('down') : ''}`
-  $('#vedic-line').textContent = `${w(vd.samvatsara)} • ${w(td.monthName)} ${td.dayNumber} • ${w(vd.tithi)}`
+  $('#vedic-line').textContent = `${w(vd.samvatsara)} • ${w(td.monthName)} ${td.dayNumber} • ${tithiWithPaksha(vd.tithi, vd.paksha, state.lang)}`
   $('#nakshatra').textContent = w(vd.nakshatra)
   $<HTMLImageElement>('#ritu-img').src = `./ritu/${vd.ritu}.png`
   $('#ritu').textContent = w(vd.ritu)

@@ -55,6 +55,8 @@ final class TranslationCoverageTests: XCTestCase {
             let key = SamvatsaraTable.name(for: year)
             keys[key] = keys[key] ?? "year name for \(year)"
         }
+        keys["paksha_letter_shukla"] = "letter after a Shukla paksha tithi"
+        keys["paksha_letter_krishna"] = "letter after a Krishna paksha tithi"
         return keys
     }
 
@@ -86,6 +88,23 @@ final class TranslationCoverageTests: XCTestCase {
         for language in AppLanguage.available {
             let missing = untranslated[language, default: []]
             XCTAssertTrue(missing.isEmpty, "\(language.rawValue) shown as a raw key:\n" + missing.joined(separator: "\n"))
+        }
+    }
+
+    /// The tithi carries the letter of its half of the moon, except Pournami and Amavasai.
+    func testTithiShowsItsHalfOfTheMoon() {
+        let expected: [(language: AppLanguage, shukla: String, krishna: String, pournami: String, amavasai: String)] = [
+            (.english, "Sapthami\u{00A0}(S)", "Sapthami\u{00A0}(K)", "Pournami", "Amavasai"),
+            (.tamil, "சப்தமி\u{00A0}(சு)", "சப்தமி\u{00A0}(கி)", "பௌர்ணமி", "அமாவாசை"),
+            (.sanskrit, "सप्तमी\u{00A0}(शु)", "सप्तमी\u{00A0}(कृ)", "पूर्णिमा", "अमावास्या"),
+        ]
+        for names in expected {
+            let bhasha = BhashaEngine()
+            bhasha.setLanguage(names.language)
+            XCTAssertEqual(bhasha.tithiWithPaksha("tithi_sapthami", .shukla), names.shukla)
+            XCTAssertEqual(bhasha.tithiWithPaksha("tithi_sapthami", .krishna), names.krishna)
+            XCTAssertEqual(bhasha.tithiWithPaksha("tithi_pournami", .shukla), names.pournami)
+            XCTAssertEqual(bhasha.tithiWithPaksha("tithi_amavasai", .krishna), names.amavasai)
         }
     }
 

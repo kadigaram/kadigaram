@@ -16,7 +16,7 @@ const click = (s: string) => (document.querySelector(s) as HTMLElement).click()
 
 describe('page', () => {
   it('shows the dashboard for the place and date in the link', () => {
-    expect(text('#vedic-line')).toBe('Viswavasu • Thai 1 • Ekadhasi')
+    expect(text('#vedic-line')).toBe('Viswavasu • Thai 1 • Ekadhasi\u00a0(K)')
     expect(text('#nakshatra')).toBe('Anuradha')
     expect(text('#ritu')).toBe('Pre-winter')
     expect(text('.nazhigai-value')).toMatch(/^\d\d : \d\d$/)
@@ -100,7 +100,7 @@ describe('page', () => {
     click('#menu-button')
     click('[data-lang="ta"]')
     expect(document.documentElement.lang).toBe('ta')
-    expect(text('#vedic-line')).toContain('தை 2')
+    expect(text('#vedic-line')).toMatch(/தை 2 • .+\u00a0\(கி\)$/)
     expect(text('.nazhigai-label')).toBe('நாழிகை : விநாழிகை')
     click('.since')
     expect(text('.dial-tip')).toBe('உதயத்திலிருந்து கழிந்த நேரம்')

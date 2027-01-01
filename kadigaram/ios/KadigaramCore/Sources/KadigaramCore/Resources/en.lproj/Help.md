@@ -16,6 +16,7 @@ The arrow in the center shows the Sun's annual journey:
 - The **outer ring** shows the moon phase (Tithi).
 - **Shukla Paksha** (Waxing): Moon grows brighter represented with ^ 🌕
 - **Krishna Paksha** (Waning): Moon grows darker represented with v 🌑
+- The letter after the tithi shows the same: **(S)** for Shukla Paksha and **(K)** for Krishna Paksha.
 
 ## 📍 Location
 Time is calculated based on your location's sunrise. You can update this in **Settings**.

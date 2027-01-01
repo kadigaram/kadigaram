@@ -113,6 +113,10 @@
 "tithi_pournami" = "पूर्णिमा";
 "tithi_amavasai" = "अमावास्या";
 
+/* The half of the moon, shown in brackets after the tithi */
+"paksha_letter_shukla" = "शु";
+"paksha_letter_krishna" = "कृ";
+
 /* Tithis (Sanskrit keys) */
 "tithi_pratipada" = "प्रतिपत्";
 "tithi_dwitiya" = "द्वितीया";

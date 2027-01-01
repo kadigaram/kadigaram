@@ -35,6 +35,17 @@ export function appWord(key: string, lang: Lang): string {
 }
 
 /**
+ * The tithi with the letter of its half of the moon, such as "Sapthami (S)", like the app's
+ * BhashaEngine.tithiWithPaksha. Pournami and Amavasai come once a month, so they get no letter.
+ * The space doesn't break, so on a narrow screen the letter never ends up alone on the next line.
+ */
+export function tithiWithPaksha(tithi: string, paksha: 'shukla' | 'krishna', lang: Lang): string {
+  const name = appWord(tithi, lang)
+  if (tithi === 'tithi_pournami' || tithi === 'tithi_amavasai') return name
+  return `${name}\u00a0(${appWord(`paksha_letter_${paksha}`, lang)})`
+}
+
+/**
  * Words only the web page needs. The Nazhigai label is copied from the app's ClockDialView.
  * The Tamil and Sanskrit here have not been reviewed by a native speaker yet.
  */
