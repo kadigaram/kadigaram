@@ -21,6 +21,12 @@ const server = createServer((request, response) => {
 await new Promise((resolve) => server.listen(0, 'localhost', resolve))
 const base = `http://localhost:${server.address().port}/`
 
+// Ends the run with an error if a browser gets stuck.
+setTimeout(() => {
+  console.error('Failed: the checks took longer than 90 seconds')
+  process.exit(1)
+}, 90000).unref()
+
 const query = '?lat=13.0827&lon=80.2707&tz=Asia%2FKolkata&name=Chennai&date=2027-01-15&time=09:00&lang=en'
 const check = (ok, what) => {
   if (!ok) throw new Error(`Failed: ${what}`)

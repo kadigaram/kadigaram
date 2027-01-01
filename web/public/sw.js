@@ -18,10 +18,10 @@ self.addEventListener('activate', (event) => {
       await Promise.all(old.map((key) => caches.delete(key)))
       await self.clients.claim()
       // The first version of this file always opened the page it had saved last time. A page it has just
-      // opened is out of date, so open it again, this time from the network.
+      // opened is out of date, so open it again, this time from the network. Don't wait for that here: the
+      // page is fetched through this worker, which only starts answering once this function has finished.
       if (old.length) {
-        const pages = await self.clients.matchAll({ type: 'window' })
-        await Promise.all(pages.map((page) => page.navigate(page.url).catch(() => {})))
+        for (const page of await self.clients.matchAll({ type: 'window' })) page.navigate(page.url).catch(() => {})
       }
     })(),
   )
