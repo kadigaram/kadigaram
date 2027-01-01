@@ -94,10 +94,10 @@ describe('Vedic date', () => {
 
 describe('the half of the moon after the tithi', () => {
   it('is a letter in each language, and left out on Pournami and Amavasai', () => {
-    expect(tithiWithPaksha('tithi_sapthami', 'shukla', 'en')).toBe('Sapthami (S)')
-    expect(tithiWithPaksha('tithi_ashtami', 'krishna', 'en')).toBe('Ashtami (K)')
-    expect(tithiWithPaksha('tithi_sapthami', 'shukla', 'ta')).toBe('சப்தமி (சு)')
-    expect(tithiWithPaksha('tithi_sapthami', 'krishna', 'sa')).toBe('सप्तमी (कृ)')
+    expect(tithiWithPaksha('tithi_sapthami', 'shukla', 'en')).toBe('Sapthami\u00a0(S)')
+    expect(tithiWithPaksha('tithi_ashtami', 'krishna', 'en')).toBe('Ashtami\u00a0(K)')
+    expect(tithiWithPaksha('tithi_sapthami', 'shukla', 'ta')).toBe('சப்தமி\u00a0(சு)')
+    expect(tithiWithPaksha('tithi_sapthami', 'krishna', 'sa')).toBe('सप्तमी\u00a0(कृ)')
     expect(tithiWithPaksha('tithi_pournami', 'shukla', 'en')).toBe('Pournami')
     expect(tithiWithPaksha('tithi_amavasai', 'krishna', 'en')).toBe('Amavasai')
   })

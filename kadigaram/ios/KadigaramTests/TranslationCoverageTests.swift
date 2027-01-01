@@ -94,9 +94,9 @@ final class TranslationCoverageTests: XCTestCase {
     /// The tithi carries the letter of its half of the moon, except Pournami and Amavasai.
     func testTithiShowsItsHalfOfTheMoon() {
         let expected: [(language: AppLanguage, shukla: String, krishna: String, pournami: String, amavasai: String)] = [
-            (.english, "Sapthami (S)", "Sapthami (K)", "Pournami", "Amavasai"),
-            (.tamil, "சப்தமி (சு)", "சப்தமி (கி)", "பௌர்ணமி", "அமாவாசை"),
-            (.sanskrit, "सप्तमी (शु)", "सप्तमी (कृ)", "पूर्णिमा", "अमावास्या"),
+            (.english, "Sapthami\u{00A0}(S)", "Sapthami\u{00A0}(K)", "Pournami", "Amavasai"),
+            (.tamil, "சப்தமி\u{00A0}(சு)", "சப்தமி\u{00A0}(கி)", "பௌர்ணமி", "அமாவாசை"),
+            (.sanskrit, "सप्तमी\u{00A0}(शु)", "सप्तमी\u{00A0}(कृ)", "पूर्णिमा", "अमावास्या"),
         ]
         for names in expected {
             let bhasha = BhashaEngine()
