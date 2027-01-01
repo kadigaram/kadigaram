@@ -94,7 +94,8 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
   color: var(--bronze);
   white-space: nowrap;
 }
-.dial-sphere {
+.dial button { appearance: none; border: 0; margin: 0; padding: 0; background: none; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.dial .dial-sphere {
   position: absolute; left: 50%; top: 50%;
   width: calc(var(--w) * 0.08); height: calc(var(--w) * 0.08);
   border-radius: 50%;
@@ -102,12 +103,15 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
   background: radial-gradient(circle at 0 0, #fff calc(var(--w) * 0.01), var(--sphere-color, rgb(255, 215, 0)) calc(var(--w) * 0.05));
   box-shadow: 0 3px 3px rgba(0, 0, 0, 0.5);
 }
+/* A finger needs more room than the small sun gives. */
+.dial-sphere::after { content: ''; position: absolute; inset: calc(var(--w) * -0.05); border-radius: 50%; }
 .dial-center {
   position: absolute; inset: 0;
   display: flex; flex-direction: column; align-items: center; justify-content: center;
   gap: calc(var(--w) * 0.01);
   color: var(--gold);
 }
+.dial-reading { display: contents; }
 .dial-center .ayana { line-height: 0; filter: drop-shadow(0 0 2px rgba(212, 175, 55, 0.5)); }
 .dial-center .sun { line-height: 0; filter: drop-shadow(0 0 5px rgba(212, 175, 55, 0.5)); }
 .nazhigai-value {
@@ -118,8 +122,24 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
   white-space: nowrap;
 }
 .nazhigai-label { font: 500 calc(var(--w) * 0.05) / 1.2 var(--rounded); color: var(--bronze); }
-.since { font: 600 calc(var(--w) * 0.05) / 1.2 var(--mono); color: var(--bronze); padding-top: 4px; }
-.since-label { font: 500 calc(var(--w) * 0.042) / 1.2 var(--rounded); color: var(--bronze); white-space: nowrap; }
+.dial .since { font: 600 calc(var(--w) * 0.05) / 1.2 var(--mono); color: var(--bronze); padding: 4px 8px 0; }
+/* Tooltip of the running time and of the moving sun */
+.dial-tip {
+  position: absolute; left: 50%; top: 50%; z-index: 2;
+  transform: translate(calc(-50% + var(--x)), calc(var(--y) + 7px));
+  padding: 6px 12px; border-radius: 10px;
+  background: rgb(28, 22, 16); border: 1px solid var(--gold); color: rgb(250, 240, 215);
+  font: 500 13px / 1.4 var(--rounded); font-variant-numeric: tabular-nums;
+  white-space: nowrap; pointer-events: none;
+}
+.dial-tip[hidden] { display: none; }
+.dial-tip.above { transform: translate(calc(-50% + var(--x)), calc(-100% + var(--y) - 7px)); }
+.dial-tip::before {
+  content: ''; position: absolute; left: calc(50% + var(--arrow)); top: -6px;
+  width: 10px; height: 10px; transform: translateX(-50%) rotate(45deg);
+  background: inherit; border: inherit; border-width: 1px 0 0 1px;
+}
+.dial-tip.above::before { top: auto; bottom: -6px; border-width: 0 1px 1px 0; }
 
 /* Menu bar: the orange ellipsis.circle in the bottom-left corner */
 .menu-bar { display: flex; align-items: center; justify-content: space-between; }

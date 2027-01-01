@@ -42,6 +42,13 @@ final class ClockDialViewModelTests: XCTestCase {
         XCTAssertEqual(vm.currentTime, customTime)
     }
     
+    func testCurrentTimeTextIsA24HourClock() {
+        for hour in [0, 9, 21] {
+            let date = Calendar.current.date(bySettingHour: hour, minute: 5, second: 7, of: Date(timeIntervalSince1970: 1_800_000_000))!
+            XCTAssertEqual(ClockDialViewModel(currentTime: date).currentTimeText, String(format: "%02d:05:07", hour))
+        }
+    }
+
     // MARK: - Update Time Tests
     
     func testUpdateTime() {

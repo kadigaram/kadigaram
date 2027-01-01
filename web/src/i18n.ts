@@ -78,7 +78,9 @@ const UI = {
   previousDay: { en: 'Previous day', ta: 'முந்தைய நாள்', sa: 'पूर्वदिनम्' },
   nextDay: { en: 'Next day', ta: 'அடுத்த நாள்', sa: 'अग्रिमदिनम्' },
   nazhigaiLabel: { en: 'Nazhigai : Vinazhigai', ta: 'நாழிகை : விநாழிகை', sa: 'घटिका : विघटिका' },
-  sinceSunrise: { en: 'since sunrise', ta: 'உதயத்திலிருந்து', sa: 'सूर्योदयात्' },
+  // The clock's tooltips, the same words as in the app's ClockDialView.
+  elapsedSinceSunrise: { en: 'Elapsed time since sunrise', ta: 'உதயத்திலிருந்து கழிந்த நேரம்', sa: 'सूर्योदयात् गतः समयः' },
+  currentTime: { en: 'Current time', ta: 'தற்போதைய நேரம்', sa: 'वर्तमानसमयः' },
   tithi: { en: 'Tithi', ta: 'திதி', sa: 'तिथिः' },
   nakshatra: { en: 'Nakshatra', ta: 'நட்சத்திரம்', sa: 'नक्षत्रम्' },
   until: { en: 'until', ta: 'வரை', sa: 'पर्यन्तम्' },

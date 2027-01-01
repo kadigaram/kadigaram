@@ -261,7 +261,15 @@ function render() {
   $('#ritu').textContent = w(vd.ritu)
 
   // ClockDialView
-  dial.update({ vedicTime: p.vedicTime, ayana: vd.ayana, instant: p.instant, timeZone: tz, nazhigaiLabel: t('nazhigaiLabel'), sinceSunriseLabel: t('sinceSunrise') })
+  dial.update({
+    vedicTime: p.vedicTime,
+    ayana: vd.ayana,
+    instant: p.instant,
+    timeZone: tz,
+    nazhigaiLabel: t('nazhigaiLabel'),
+    elapsedLabel: t('elapsedSinceSunrise'),
+    currentTimeLabel: t('currentTime'),
+  })
 
   syncDateInputs(p.instant)
   renderDetails(p)

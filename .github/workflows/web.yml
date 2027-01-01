@@ -155,6 +155,10 @@ jobs:
             echo "|---|---|---|---|"
             echo "| $(img phone-english 190) | $(img phone-tamil 190) | $(img phone-sanskrit 190) | $(img phone-dark 190) |"
             echo
+            echo "| Tap on the time | Tap on the sun | In Tamil | Small phone |"
+            echo "|---|---|---|---|"
+            echo "| $(img phone-tip-elapsed 190) | $(img phone-tip-sun 190) | $(img phone-tip-tamil 190) | $(img small-phone-tip 190) |"
+            echo
             echo "| Menu | Settings | Details | Report | Help |"
             echo "|---|---|---|---|---|"
             echo "| $(img phone-menu 150) | $(img phone-settings 150) | $(img phone-details 150) | $(img phone-report 150) | $(img phone-help 150) |"

@@ -22,7 +22,6 @@ describe('page', () => {
     expect(text('.nazhigai-value')).toMatch(/^\d\d : \d\d$/)
     expect(text('.nazhigai-label')).toBe('Nazhigai : Vinazhigai')
     expect(text('.since')).toMatch(/^\d\d:\d\d:\d\d$/)
-    expect(text('.since-label')).toBe('since sunrise')
     expect(document.querySelectorAll('.dial-labels span').length).toBe(12)
     expect(text('#badge')).toContain('Chennai')
     expect(text('#details-list')).toContain('Ekadhasi')
@@ -33,6 +32,33 @@ describe('page', () => {
     const labels = [...document.querySelectorAll('.dial-labels span')].map((s) => s.textContent)
     expect(labels[0]).toBe('06:35')
     expect(labels[1]).toBe('08:35')
+  })
+
+  it('explains the running time and shows the current time in tooltips', () => {
+    const tip = document.querySelector('.dial-tip') as HTMLElement
+    const mouse = (s: string, type: string) =>
+      document.querySelector(s)!.dispatchEvent(new PointerEvent(type, { pointerType: 'mouse' }))
+    expect(tip.hidden).toBe(true)
+
+    // A tap opens it and a second tap closes it
+    click('.since')
+    expect(tip.hidden).toBe(false)
+    expect(tip.textContent).toBe('Elapsed time since sunrise')
+    click('.since')
+    expect(tip.hidden).toBe(true)
+
+    // Tapping the sun while the other one is open switches over, and a tap elsewhere closes it
+    click('.since')
+    click('.dial-sphere')
+    expect(tip.textContent).toMatch(/^Current time 07:00:\d\d$/)
+    document.body.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))
+    expect(tip.hidden).toBe(true)
+
+    // A mouse shows it while it is over the sun
+    mouse('.dial-sphere', 'pointerenter')
+    expect(tip.hidden).toBe(false)
+    mouse('.dial-sphere', 'pointerleave')
+    expect(tip.hidden).toBe(true)
   })
 
   it('moves to the next day from Settings', () => {
@@ -60,6 +86,8 @@ describe('page', () => {
     expect(document.documentElement.lang).toBe('ta')
     expect(text('#vedic-line')).toContain('தை 2')
     expect(text('.nazhigai-label')).toBe('நாழிகை : விநாழிகை')
-    expect(text('.since-label')).toBe('உதயத்திலிருந்து')
+    click('.since')
+    expect(text('.dial-tip')).toBe('உதயத்திலிருந்து கழிந்த நேரம்')
+    click('.since')
   })
 })
