@@ -100,7 +100,7 @@ describe('page', () => {
     click('#menu-button')
     click('[data-lang="ta"]')
     expect(document.documentElement.lang).toBe('ta')
-    expect(text('#vedic-line')).toMatch(/தை 2 • .+ \(கி\)$/)
+    expect(text('#vedic-line')).toMatch(/தை 2 • .+\u00a0\(கி\)$/)
     expect(text('.nazhigai-label')).toBe('நாழிகை : விநாழிகை')
     click('.since')
     expect(text('.dial-tip')).toBe('உதயத்திலிருந்து கழிந்த நேரம்')
