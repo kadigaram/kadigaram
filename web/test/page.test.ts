@@ -61,6 +61,22 @@ describe('page', () => {
     expect(tip.hidden).toBe(true)
   })
 
+  it('opens a tooltip on a tap on phones that also send mouse events', () => {
+    const tip = document.querySelector('.dial-tip') as HTMLElement
+    const since = document.querySelector('.since')!
+    const tap = () => {
+      since.dispatchEvent(new PointerEvent('pointerdown', { pointerType: 'touch', bubbles: true }))
+      since.dispatchEvent(new PointerEvent('pointerenter', { pointerType: 'mouse' }))
+      since.dispatchEvent(new PointerEvent('click', { pointerType: 'mouse', detail: 1, bubbles: true }))
+    }
+    tap()
+    expect(tip.hidden).toBe(false)
+    since.dispatchEvent(new PointerEvent('pointerleave', { pointerType: 'mouse' }))
+    expect(tip.hidden).toBe(false)
+    tap()
+    expect(tip.hidden).toBe(true)
+  })
+
   it('moves to the next day from Settings', () => {
     click('#next')
     expect((document.querySelector('#date') as HTMLInputElement).value).toBe('2026-01-15')

@@ -64,8 +64,13 @@ jobs:
       # iOS screen tests, to compare with the app's screenshots. They are in the run's artifacts.
       - name: Take pictures of the pages
         run: |
-          npx playwright install --with-deps chromium
+          npx playwright install --with-deps chromium webkit
           node scripts/screenshots.mjs "$RUNNER_TEMP/web-screenshots"
+
+      # Taps on a touch screen, in the engines of iPhone and Android browsers, and the offline copy.
+      - name: Check taps, updates and offline use as a phone
+        timeout-minutes: 5
+        run: node scripts/phone-checks.mjs
 
       - name: Upload the pictures
         if: ${{ !cancelled() }}
