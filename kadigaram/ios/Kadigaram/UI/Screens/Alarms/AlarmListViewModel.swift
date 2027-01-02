@@ -107,12 +107,11 @@ class AlarmListViewModel: ObservableObject {
                     return
                 }
                 
-                guard let location = LocationManager.shared.location else {
-                    print("⚠️ AlarmListViewModel: No location available for AlarmKit sync")
-                    return
-                }
-                
-                let calendar = Calendar.current
+                let resolved = LocationResolver.resolve(
+                    appConfig: AppConfig(),
+                    locationManager: .shared
+                )
+                let location = resolved.coordinate
                 
                 // Iterate over each alarm
                 for alarm in alarms {
@@ -128,7 +127,8 @@ class AlarmListViewModel: ObservableObject {
                             nazhigai: alarm.nazhigai,
                             vinazhigai: alarm.vinazhigai,
                             from: now,
-                            location: location
+                            location: location,
+                            timeZone: resolved.timeZone
                         )
                         
                         if let target = targetDate {

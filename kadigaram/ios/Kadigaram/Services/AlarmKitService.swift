@@ -158,17 +158,11 @@ public final class AlarmKitService {
     public func syncAllAlarmsToSystemClock(_ alarms: [NazhigaiAlarm]) async -> [NazhigaiAlarm] {
         #if canImport(AlarmKit)
         var updatedAlarms = alarms
-        
-        guard let location = locationManager.location else {
-            print("⚠️ AlarmKitService: No location available for sync")
-            return alarms
-        }
-        
-        // Calculate tomorrow's date
-        let calendar = Calendar.current
-        guard let tomorrow = calendar.date(byAdding: .day, value: 1, to: Date()) else {
-            return alarms
-        }
+        let resolved = LocationResolver.resolve(
+            appConfig: AppConfig(),
+            locationManager: locationManager
+        )
+        let location = resolved.coordinate
         
         let alarmsToSync = alarms.filter { $0.addToSystemClock && $0.isEnabled }
         print("📅 AlarmKitService: Syncing \(alarmsToSync.count) alarms to system Clock...")
@@ -182,7 +176,8 @@ public final class AlarmKitService {
                     nazhigai: alarm.nazhigai,
                     vinazhigai: alarm.vinazhigai,
                     from: Date(),
-                    location: location
+                    location: location,
+                    timeZone: resolved.timeZone
                 ) {
                     print("🐞 AlarmKitService: Calculated Target via Lib: \(targetDate)")
                     finalTargetDate = targetDate

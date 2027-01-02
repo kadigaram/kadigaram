@@ -3,7 +3,7 @@ import CoreLocation
 
 /// Represents a location result from a search.
 /// simplified for storage and UI display.
-public struct LocationResult: Identifiable, Hashable, Codable {
+public struct LocationResult: Identifiable, Hashable, Codable, Sendable {
     public let id: UUID
     public let name: String
     public let latitude: Double

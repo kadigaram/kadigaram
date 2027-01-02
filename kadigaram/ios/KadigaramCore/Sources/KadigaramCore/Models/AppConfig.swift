@@ -71,6 +71,16 @@ public class AppConfig: ObservableObject {
         }
     }
     
+    /// The persisted manual choice as the same value type used by search and the widget.
+    public var manualLocation: LocationResult {
+        LocationResult(
+            name: manualLocationName,
+            latitude: manualLatitude,
+            longitude: manualLongitude,
+            timeZoneIdentifier: manualTimeZone
+        )
+    }
+
     public init() {
         self.language = AppLanguage.availableLanguage(from: UserDefaults.standard.string(forKey: "user_locale"))
         self.calendarSystem = CalendarSystem(rawValue: UserDefaults.standard.string(forKey: "calendar_mode") ?? "solar") ?? .solar
