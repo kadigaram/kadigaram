@@ -82,14 +82,14 @@ public final class BackgroundTaskManager {
             return
         }
         
-        guard let location = LocationManager.shared.location else {
-            print("⚠️ BackgroundTaskManager: No location available for sync")
-            return
-        }
+        let resolved = LocationResolver.resolve(
+            appConfig: AppConfig(),
+            locationManager: .shared
+        )
+        let location = resolved.coordinate
         
         print("🔄 BackgroundTaskManager: Syncing \(alarms.count) alarms...")
         
-        let calendar = Calendar.current
         var alarmsUpdated = false
         
         // 1. Sync to notification service (reschedules for next 7 days)
@@ -111,7 +111,8 @@ public final class BackgroundTaskManager {
                         nazhigai: alarm.nazhigai,
                         vinazhigai: alarm.vinazhigai,
                         from: Date(),
-                        location: location
+                        location: location,
+                        timeZone: resolved.timeZone
                     )
                     
                     if let target = targetDate {

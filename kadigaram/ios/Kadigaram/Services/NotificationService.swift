@@ -56,13 +56,12 @@ public final class NotificationService: NSObject {
         let enabledAlarms = alarms.filter { $0.isEnabled }
         guard !enabledAlarms.isEmpty else { return }
         
-        // 3. Get Location (Wait for location if needed?)
-        // Assuming LocationManager has a current location cached or we can use it.
-        // If not, we might need to wait, but for now we'll use last known.
-        guard let location = locationManager.location else {
-            print("⚠️ NotificationService: No location available for scheduling")
-            return
-        }
+        // 3. Resolve the same persisted/manual/GPS location used by the dashboard.
+        let resolved = LocationResolver.resolve(
+            appConfig: AppConfig(),
+            locationManager: locationManager
+        )
+        let location = resolved.coordinate
         
         #if DEBUG
         // Debug builds only: the coordinates show where the user is.
@@ -71,7 +70,8 @@ public final class NotificationService: NSObject {
         print("📅 NotificationService: Scheduling \(enabledAlarms.count) alarms for \(days) days")
         #endif
         
-        let calendar = Calendar.current
+        var calendar = Calendar.current
+        calendar.timeZone = resolved.timeZone
         let today = Date()
         
         // 4. Loop through days
@@ -83,7 +83,8 @@ public final class NotificationService: NSObject {
                 if let targetDate = SixPartsLib.calculateDate(nazhigai: alarm.nazhigai,
                                                             vinazhigai: alarm.vinazhigai,
                                                             on: date,
-                                                            location: location) {
+                                                            location: location,
+                                                            timeZone: resolved.timeZone) {
                     
                     // Only schedule if it's in the future
                     if targetDate > Date() {

@@ -76,6 +76,18 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .ritu { display: inline-flex; align-items: center; gap: 8px; }
 .ritu img { width: 24px; height: 24px; }
 
+.current-location {
+  align-self: center;
+  max-width: calc(100% - 32px);
+  margin: 12px 16px 0;
+  overflow: hidden;
+  color: var(--text2);
+  font-size: 15px;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 /* The dial fills 85% of the width in the app, less the chakra and labels round it. */
 .dial-area { flex: 1; display: flex; align-items: center; justify-content: center; padding: 40px 0; }
 .dial {

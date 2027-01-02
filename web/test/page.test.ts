@@ -23,6 +23,9 @@ describe('page', () => {
     expect(text('.nazhigai-label')).toBe('Nazhigai : Vinazhigai')
     expect(text('.since')).toMatch(/^\d\d:\d\d:\d\d$/)
     expect(document.querySelectorAll('.dial-labels span').length).toBe(12)
+    expect(text('#current-location')).toBe('Chennai')
+    expect(document.querySelector('#current-location')!.compareDocumentPosition(document.querySelector('#dial-area')!))
+      .toBe(Node.DOCUMENT_POSITION_FOLLOWING)
     expect(text('#badge')).toContain('Chennai')
     expect(text('#details-list')).toContain('Ekadhasi')
     expect((document.querySelector('#date') as HTMLInputElement).value).toBe('2026-01-14')
@@ -105,5 +108,16 @@ describe('page', () => {
     click('.since')
     expect(text('.dial-tip')).toBe('உதயத்திலிருந்து கழிந்த நேரம்')
     click('.since')
+  })
+
+  it('updates the location above the dial when coordinates are selected', () => {
+    const latitude = document.querySelector('#lat') as HTMLInputElement
+    const longitude = document.querySelector('#lon') as HTMLInputElement
+    const timeZone = document.querySelector('#tz') as HTMLSelectElement
+    latitude.value = '-36.8509'
+    longitude.value = '174.7645'
+    timeZone.value = 'Pacific/Auckland'
+    document.querySelector('#coords')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }))
+    expect(text('#current-location')).toBe('-36.8509, 174.7645')
   })
 })

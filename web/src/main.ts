@@ -138,6 +138,7 @@ function renderShell() {
         <p class="vedic-line"><span class="moon-wrap" id="moon"></span><span id="vedic-line"></span></p>
         <p class="nakshatra-line"><span id="nakshatra"></span><span class="dot">•</span><span class="ritu"><img id="ritu-img" alt="" width="24" height="24" /><span id="ritu"></span></span></p>
       </header>
+      <p class="current-location" id="current-location"></p>
       <div class="dial-area" id="dial-area"></div>
       <nav class="menu-bar">
         <div class="menu-anchor">
@@ -231,6 +232,7 @@ function renderShell() {
 
 function renderPlace() {
   const p = state.place
+  $('#current-location').textContent = p.name
   $('#place-name').textContent = `${p.name} (${p.latitude.toFixed(4)}, ${p.longitude.toFixed(4)}, ${p.timeZone})`
   $('#badge').textContent = `${t('testBadge')} · ${p.name.split(',')[0]}`
 }

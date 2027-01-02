@@ -2,9 +2,9 @@ import SwiftUI
 import KadigaramCore
 
 struct DashboardView: View {
-    @StateObject private var viewModel = DashboardViewModel()
+    @StateObject private var viewModel: DashboardViewModel
     @StateObject private var bhashaEngine = BhashaEngine()
-    @StateObject private var appConfig = AppConfig()
+    @StateObject private var appConfig: AppConfig
     @StateObject private var clockViewModel = ClockDialViewModel() // New clock VM
     @State private var showSettings = false
     @State private var showAlarms = false
@@ -19,6 +19,11 @@ struct DashboardView: View {
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    init(appConfig: AppConfig = AppConfig()) {
+        _appConfig = StateObject(wrappedValue: appConfig)
+        _viewModel = StateObject(wrappedValue: DashboardViewModel(appConfig: appConfig))
+    }
     
     /// Update theme with current accessibility settings
     private func updateAccessibilitySettings() {
@@ -45,6 +50,18 @@ struct DashboardView: View {
                     .padding(.top)
                 
                 Spacer()
+
+                HStack(spacing: 6) {
+                    Image(systemName: "mappin.and.ellipse")
+                        .accessibilityHidden(true)
+                    Text(viewModel.currentLocation.name)
+                        .lineLimit(1)
+                        .truncationMode(.tail)
+                        .accessibilityIdentifier("currentLocation")
+                }
+                .font(.subheadline)
+                .foregroundStyle(theme.secondaryForegroundColor)
+                .padding(.horizontal)
                 
                 // Adaptive Clock Dial (Replacing NazhigaiWheel)
                 AdaptiveClockDialView(viewModel: clockViewModel)

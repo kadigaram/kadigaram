@@ -69,16 +69,21 @@ struct AlarmRowView: View {
         self._addToSystemClock = State(initialValue: alarm.addToSystemClock)
     }
     
+    private var resolvedLocation: ResolvedLocation {
+        LocationResolver.resolve(
+            appConfig: AppConfig(),
+            locationManager: locationManager
+        )
+    }
+
     /// Calculate the next time this alarm will fire
     private var nextScheduledTime: Date? {
-        guard let location = locationManager.location else { return nil }
-        
-        // FIX: Use centralized logic from SixPartsLib
-        return SixPartsLib.calculateNextOccurrence(
+        SixPartsLib.calculateNextOccurrence(
             nazhigai: alarm.nazhigai,
             vinazhigai: alarm.vinazhigai,
             from: Date(),
-            location: location
+            location: resolvedLocation.coordinate,
+            timeZone: resolvedLocation.timeZone
         )
     }
     
@@ -91,7 +96,7 @@ struct AlarmRowView: View {
         let formatter = DateFormatter()
         formatter.dateStyle = .medium
         formatter.timeStyle = .short
-        formatter.timeZone = .current
+        formatter.timeZone = resolvedLocation.timeZone
         
         return formatter.string(from: nextTime)
     }

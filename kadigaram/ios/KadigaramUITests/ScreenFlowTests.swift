@@ -20,6 +20,10 @@ final class ScreenFlowTests: XCTestCase {
 
         XCTAssertNotNil(ScreenTest.answerSystemAlert(with: ScreenTest.deny), "The app didn't ask for location access")
         let beforeValue = ScreenTest.nazhigai(app)
+        let chennaiLocation = app.staticTexts.matching(
+            NSPredicate(format: "identifier == 'currentLocation' AND label CONTAINS 'Chennai'")
+        ).firstMatch
+        XCTAssertTrue(chennaiLocation.waitForExistence(timeout: 5), "The dashboard doesn't show Chennai above the clock")
         saveScreenshot("1 Dashboard after location is denied (Chennai default)")
 
         ScreenTest.openMenu(app, item: "Settings")
@@ -48,25 +52,28 @@ final class ScreenFlowTests: XCTestCase {
         saveScreenshot("3 Settings with Auckland chosen")
         app.buttons["Done"].tap()
 
-        // The dashboard updates once a second.
-        sleep(3)
+        // The shared settings object updates the label and calculations without a restart.
+        let aucklandLocation = app.staticTexts.matching(
+            NSPredicate(format: "identifier == 'currentLocation' AND label CONTAINS 'Auckland'")
+        ).firstMatch
+        XCTAssertTrue(aucklandLocation.waitForExistence(timeout: 5), "The dashboard didn't immediately show Auckland")
         let afterValue = ScreenTest.nazhigai(app)
         saveScreenshot("4 Dashboard after choosing Auckland")
+        XCTAssertTrue(ScreenTest.differentPlace(afterValue, beforeValue),
+                      "The dashboard shows \(afterValue) after choosing Auckland, close to Chennai's \(beforeValue)")
 
-        // After a restart the dashboard does use Auckland.
+        // The selected place and its calculations survive a restart.
         app.terminate()
         let relaunched = ScreenTest.launch(reset: false)
-        sleep(3)
+        let persistedLocation = relaunched.staticTexts.matching(
+            NSPredicate(format: "identifier == 'currentLocation' AND label CONTAINS 'Auckland'")
+        ).firstMatch
+        XCTAssertTrue(persistedLocation.waitForExistence(timeout: 5), "Auckland wasn't restored after relaunch")
         let relaunchValue = ScreenTest.nazhigai(relaunched)
         saveScreenshot("5 Dashboard after restarting with Auckland")
         print("LOCATION-FLOW before \(beforeValue), after choosing Auckland \(afterValue), after restart \(relaunchValue)")
         XCTAssertTrue(ScreenTest.differentPlace(relaunchValue, beforeValue),
                       "Even after a restart the dashboard shows \(relaunchValue), close to Chennai's \(beforeValue)")
-
-        knownIssue("the dashboard keeps the old place until the app is restarted") {
-            XCTAssertTrue(ScreenTest.differentPlace(afterValue, beforeValue),
-                          "The dashboard shows \(afterValue) after choosing Auckland, close to Chennai's \(beforeValue)")
-        }
     }
 
     /// Switches the language from the menu, checking each screen shows real words and not keys.
